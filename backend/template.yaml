@@ -1,0 +1,101 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  WARMTH RUN: THE LAST MILE - Strictly Free-Plan Serverless Backend
+  (Single AWS Lambda Function URL + Single Provisioned 1/1 RCU/WCU DynamoDB Standard Table).
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Exact browser origin allowed for CORS (e.g. Amplify or GitHub Pages URL).
+
+Resources:
+  WarmthRunTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-data'
+      TableClass: STANDARD
+      BillingMode: PROVISIONED
+      ProvisionedThroughput:
+        ReadCapacityUnits: 1
+        WriteCapacityUnits: 1
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  WarmthRunLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-api'
+      RetentionInDays: 7
+
+  WarmthRunApiFunction:
+    Type: AWS::Serverless::Function
+    DependsOn: WarmthRunLogGroup
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      CodeUri: dist/
+      Handler: handler.handler
+      Runtime: nodejs22.x
+      Architectures:
+        - arm64
+      MemorySize: 128
+      Timeout: 10
+      LoggingConfig:
+        LogGroup: !Ref WarmthRunLogGroup
+        LogFormat: JSON
+        ApplicationLogLevel: INFO
+        SystemLogLevel: WARN
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref WarmthRunTable
+          ALLOWED_ORIGINS: !Ref AllowedOrigin
+          MIN_RUN_DURATION_MS: '5000'
+          MAX_SESSION_AGE_MS: '7200000'
+          SESSION_TTL_SECONDS: '86400'
+          CORS_MANAGED_BY_URL: 'true'
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: LeastPrivilegeDynamoDbAccess
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:Query
+              Resource: !GetAtt WarmthRunTable.Arn
+      FunctionUrlConfig:
+        AuthType: NONE
+        InvokeMode: BUFFERED
+        Cors:
+          AllowOrigins:
+            - !Ref AllowedOrigin
+          AllowMethods:
+            - GET
+            - POST
+          AllowHeaders:
+            - content-type
+          MaxAge: 600
+
+Outputs:
+  ApiFunctionUrl:
+    Description: HTTPS Lambda Function URL endpoint for VITE_API_BASE_URL
+    Value: !GetAtt WarmthRunApiFunctionUrl.FunctionUrl
+  DynamoDbTableName:
+    Description: Single provisioned DynamoDB table name
+    Value: !Ref WarmthRunTable
+  LambdaLogGroupName:
+    Description: CloudWatch LogGroup name (7-day retention)
+    Value: !Ref WarmthRunLogGroup

@@ -1,0 +1,36 @@
+{
+  "name": "warmth-run",
+  "version": "1.0.0",
+  "description": "Warmth Run: The Last Mile — A handcrafted pixel-art indie game built with Phaser 4.3.0, TypeScript, and Vite.",
+  "type": "module",
+  "scripts": {
+    "generate:assets": "node scripts/generate-assets.mjs",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "keywords": [
+    "phaser4",
+    "indie-game",
+    "pixel-art",
+    "typescript",
+    "vite"
+  ],
+  "author": "Warmth Run Studio",
+  "license": "MIT",
+  "dependencies": {
+    "phaser": "^4.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

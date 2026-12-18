@@ -1,0 +1,24 @@
+{
+  "name": "warmth-run-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Free-Tier Serverless AWS Lambda + DynamoDB API for WARMTH RUN: THE LAST MILE",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && esbuild src/handler.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/handler.mjs --external:@aws-sdk/*",
+    "package:dist": "npm run build && npm test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.750.0",
+    "@aws-sdk/lib-dynamodb": "^3.750.0"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.147",
+    "@types/node": "^22.13.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.7"
+  }
+}

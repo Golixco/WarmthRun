@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+
+# Production & SAM build artifacts
+dist/
+backend/dist/
+backend/.aws-sam/
+backend/samconfig.toml
+
+# QA & Playwright transient artifacts
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Environment variables & secrets (never commit real values)
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+*.log
