@@ -155,7 +155,10 @@ describe('RemoteAwsApiClient HTTP & Error Handling', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const client = new RemoteAwsApiClient('https://test.lambda-url.ap-south-1.on.aws/');
-    const session = await client.startGameSession('mission_1_first_light');
+    const session = await client.startGameSession('mission_1_first_light', 'Aarav');
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      missionId: 'mission_1_first_light', nickname: 'Aarav',
+    });
     expect(session?.runId).toBe('11111111-1111-4111-8111-111111111111');
 
     const submitted = await client.submitShiftResult(

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { drawWinterSky } from '../effects/WinterSky';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { DISTRICTS, DISTRICT_ORDER } from '../data/districts';
 import { getCampaignMissionById } from '../data/missions';
@@ -29,7 +30,8 @@ export class ResultsScene extends Phaser.Scene {
   public create(): void {
     SceneTransitionManager.fadeIn(this, 440);
     const { width, height } = this.scale;
-    const { audioManager } = getAppServices();
+    const { audioManager, saveManager } = getAppServices();
+    const player = saveManager.getData().volunteerName;
 
     const missionFallback = getCampaignMissionById('mission_1_first_light');
     const res: ShiftResult = this.result ?? {
@@ -74,7 +76,10 @@ export class ResultsScene extends Phaser.Scene {
       outcome: res.outcome,
     });
 
-    this.add.rectangle(width / 2, height / 2, width, height, 0x090e1a);
+    drawWinterSky(this, 0.38);
+    for (const x of [88, width - 88]) {
+      this.add.image(x, height - 39, ASSET_KEYS.WINTER_SCENERY, 0).setOrigin(0.5, 1).setScale(4);
+    }
     createPixelPanel(this, width / 2, height / 2 - 12, 920, 580, true, isCampaignComplete ? 0xffd166 : 0xe6b45c);
 
     const headline = isCampaignComplete
@@ -118,7 +123,7 @@ export class ResultsScene extends Phaser.Scene {
       { label: 'TOTAL SCORE', value: `${res.score} pts`, color: PALETTE_CSS.GOLD },
       { label: 'CITY WARMTH', value: `${res.warmthPercent}%`, color: PALETTE_CSS.AMBER },
       { label: 'ROUTE EFFICIENCY', value: `${res.routeEfficiencyPercent}%`, color: PALETTE_CSS.MINT },
-      { label: 'VOLUNTEER RANK', value: res.rank, color: PALETTE_CSS.FROST_BLUE },
+      { label: 'PLAYER', value: player, color: PALETTE_CSS.FROST_BLUE },
     ];
 
     metrics.forEach((m, idx) => {
@@ -135,7 +140,7 @@ export class ResultsScene extends Phaser.Scene {
           }),
         )
         .setOrigin(0.5);
-      this.add
+      const value = this.add
         .text(
           cx,
           220,
@@ -143,11 +148,11 @@ export class ResultsScene extends Phaser.Scene {
           pixelTextStyle('hudValue', {
             fontSize: idx === 3 ? '17px' : '24px',
             color: m.color,
-            wordWrap: { width: 170 },
             align: 'center',
           }),
         )
         .setOrigin(0.5);
+      if (value.width > 170) value.setScale(170 / value.width);
     });
 
     // Left Column: Score Factor Breakdown & District Impact
@@ -165,6 +170,7 @@ export class ResultsScene extends Phaser.Scene {
       `Optional Assistance (${res.optionalCompleted}/${res.totalOptional}):  +${res.optionalBonusScore} pts`,
       `Efficiency Bonus (${res.routeEfficiencyPercent}% par path):  +${res.efficiencyBonusScore} pts`,
       `Time Remaining (${formatClock(res.remainingSec)}):  +${res.timeBonusScore} pts`,
+      `Community Warmth (${res.warmthPercent}%):  +${res.warmthBonusScore ?? Math.round(res.warmthPercent * 3)} pts`,
     ];
     this.add.text(
       width / 2 - 392,
@@ -179,7 +185,7 @@ export class ResultsScene extends Phaser.Scene {
 
     this.add.text(
       width / 2 - 392,
-      396,
+      420,
       'NEIGHBOURHOOD WARMTH',
       pixelTextStyle('hudTitle', {
         fontSize: '17px',
@@ -187,7 +193,7 @@ export class ResultsScene extends Phaser.Scene {
       }),
     );
     DISTRICT_ORDER.forEach((id, idx) => {
-      const y = 422 + idx * 32;
+      const y = 449 + idx * 30;
       const pct = res.districtWarmth[id] ?? 0;
       this.add.text(
         width / 2 - 392,
@@ -266,7 +272,7 @@ export class ResultsScene extends Phaser.Scene {
 
     this.add.text(
       width / 2 + 44,
-      482,
+      490,
       `Elapsed: ${formatClock(res.elapsedSec)}  ·  Distance: ${Math.round(res.distanceWalkedPx / 16)}m  ·  Streak: ${res.bestStreak}x`,
       pixelTextStyle('hudBody', {
         fontSize: '15px',
@@ -277,15 +283,19 @@ export class ResultsScene extends Phaser.Scene {
     if (res.cloudStatusMessage) {
       this.add.text(
         width / 2 + 44,
-        508,
+        516,
         res.cloudStatusMessage,
         pixelTextStyle('hudBody', {
           fontSize: '15px',
-          color: res.cloudStatusMessage.includes('AWS Global') ? PALETTE_CSS.MINT : PALETTE_CSS.FROST_BLUE,
+          color: PALETTE_CSS.FROST_BLUE,
           wordWrap: { width: 350 },
         }),
       );
     }
+
+    this.add.text(width / 2, 570, res.rank.toUpperCase(), pixelTextStyle('hudTitle', {
+      color: PALETTE_CSS.GOLD, fontSize: '22px', letterSpacing: 2,
+    })).setOrigin(0.5);
 
     // Bottom Navigation Row
     new PixelButton({

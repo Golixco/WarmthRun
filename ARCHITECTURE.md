@@ -62,13 +62,14 @@ WARMTH RUN/
 
 1. **`BootScene`** registers app singletons in `ServiceLocator` (`SaveManager`, `AudioManager`, `RemoteAwsApiClient` or `LocalStubApiClient`, `LeaderboardService`) and enters `PreloadScene`.
 2. **`PreloadScene`** preloads all textures, Tiled map JSON, fonts, music stems, and SFX with real numeric percentage progress, tracks non-fatal audio warnings, shows actionable errors on critical asset failures, registers global animations, and cleans listeners on `SHUTDOWN`.
-3. **`MainMenuScene`** displays the looping Old Bazaar street diorama, Continue/New Campaign controls, Field Guide, Audio & Accessibility (`Calm` reduced motion toggle + volume sliders), About & Cloud status modal, and high-contrast `v1.0.0 · Phaser 4.3.0` footer.
+3. **`MainMenuScene`** displays the Old Bazaar street diorama and requires a nickname on each page load. `PlayerNameDialog` selects a local save through `SaveManager` before showing Continue, New Campaign, Switch player, Field Guide, Audio & Accessibility and About.
 4. **`IntroScene`** plays 3 handcrafted story panels introducing Suryanagar's winter freeze (`Space` / click / Skip; obeys reduced-motion fades).
 5. **`HubScene`** renders Seva Kendra Depot Mission Select (unlocking Missions 1 -> 2 -> 3 sequentially) alongside an interactive 6-weight Satchel Prep bench.
 6. **`GameplayScene` + Parallel `HUDScene`**:
    - World renders at `3x` integer camera zoom (`pixelArt: true`, `roundPixels: true`) over the `112x66` (`1792x1056 px`) 9-layer Tiled world map.
    - `HUDScene` runs cleanly at `1x` zoom for legible typography (`Community Warmth` bar, 3 district pips, `PACE` & `Weather`, top-left objective checklist, top-right timer/score/drawer buttons, bottom satchel belt + directional `CompassIndicator`, `DialogueBox`, `DepotModal`, `Inventory` & `Objectives` drawers, and responsive `MobileControls`).
    - Opening any modal (`DialogueBox`, `DepotModal`, `InventoryDrawer`, `ObjectivesDrawer`) synchronizes `gameplay.setModalOpen(true)`, hides `MobileControls`, hides `CompassIndicator`, and hides bottom satchel belt elements so controls never collide.
+   - `RouteGuide` builds a reverse breadth-first distance field for the tracked objective. The guide shares obstacle footprints with Arcade Physics and recalculates when a barrier opens. `PortraitControls` provides larger touch targets on tall phones.
 7. **`PauseScene`** pauses gameplay/HUD cleanly, offers real-time volume, Mute, and `Motion: Std/Calm` controls, shows per-district warmth bars, and restores gameplay state & telemetry on resume.
 8. **`ResultsScene` & `LeaderboardScene`** present score efficiency breakdowns, earned honours, guest run score submission (when `VITE_API_BASE_URL` is configured) or seamless local saving, callsign customization, and Global Top 10 / Local Ledger views.
 
@@ -78,10 +79,10 @@ WARMTH RUN/
 
 ```text
 Phaser Client (`RemoteAwsApiClient` -> `VITE_API_BASE_URL`)
-   ├── POST /session/start  ──► Lambda checks Origin/size ─► PutItem PK="RUN#<uuid>", SK="META" (24h TTL)
-   ├── POST /score/submit   ──► Lambda validates bounds & min duration ─► Transactional/Conditional Update
-   │                            (submitted=false -> true) + PutItem PK="LEADERBOARD#GLOBAL", SK=invertedScoreKey
-   ├── GET  /leaderboard    ──► Lambda Queries PK="LEADERBOARD#GLOBAL" Limit 10 (no full-table Scan!)
+   ├── POST /session/start  ──► Store named RUN#<uuid> and update PLAYER#<name> / PROFILE
+   ├── POST /score/submit   ──► Validate name, mission, score and run age
+   │                            Atomically consume run, append score and update profile statistics
+   ├── GET  /leaderboard    ──► Query LEADERBOARD#GLOBAL by descending score for 10 distinct players
    └── GET  /health         ──► Static `{ status: "ok", mode: "serverless-free-tier" }`
 ```
 

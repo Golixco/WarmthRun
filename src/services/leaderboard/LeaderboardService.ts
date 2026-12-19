@@ -6,6 +6,7 @@ import {
   type FetchLeaderboardResult,
 } from '../api/ApiClient';
 import type { StorageLike } from '../../game/managers/SaveManager';
+import { rankPlayers, validateNickname } from '../../../shared/players';
 
 const CACHE_TTL_MS = 30_000;
 
@@ -32,17 +33,19 @@ export class LeaderboardService {
     return this.client.mode === 'aws-remote';
   }
 
-  public async startRunSession(missionId: string): Promise<string | null> {
-    const session = await this.client.startGameSession(missionId);
+  public async startRunSession(missionId: string, name: string): Promise<string | null> {
+    const session = await this.client.startGameSession(missionId, name);
     return session?.runId ?? null;
   }
 
   public async recordShift(
     result: ShiftResult,
-    volunteerName = 'Aarav',
+    volunteerName: string,
     achievementsCount = 0,
     runId?: string | null,
   ): Promise<{ entries: LeaderboardEntry[]; cloudStatusMessage: string; duplicate: boolean }> {
+    const name = validateNickname(volunteerName);
+    if (!name.ok) throw new Error(name.error);
     if (runId && this.submittedRunIds.has(runId)) {
       return {
         entries: this.getLocalEntries(),
@@ -53,7 +56,7 @@ export class LeaderboardService {
 
     const submitOut = await this.client.submitShiftResult(
       result,
-      volunteerName,
+      name.value,
       achievementsCount,
       runId,
     );
@@ -61,14 +64,12 @@ export class LeaderboardService {
     if (runId && (submitOut.cloudSubmitted || submitOut.duplicate)) {
       this.submittedRunIds.add(runId);
     }
-    if (submitOut.cloudSubmitted) {
+    if (submitOut.cloudSubmitted || submitOut.duplicate) {
       this.cachedRemote = null; // Invalidate brief remote cache after a valid new cloud post
     }
 
     const existing = this.getLocalEntries();
-    const updated = [...existing, submitOut.entry]
-      .sort((a, b) => b.score - a.score || b.warmthPercent - a.warmthPercent)
-      .slice(0, 12);
+    const updated = submitOut.duplicate ? existing : rankPlayers([...existing, submitOut.entry], 12);
 
     if (this.storage) {
       try {
@@ -117,13 +118,14 @@ export class LeaderboardService {
     }
 
     const fetchedAtIso = new Date(now).toISOString();
+    const entries = rankPlayers(remote.entries);
     this.cachedRemote = {
-      entries: remote.entries,
+      entries,
       fetchedAtMs: now,
       fetchedAtIso,
     };
     return {
-      entries: remote.entries,
+      entries,
       source: 'aws',
       fromCache: false,
       cachedAtIso: fetchedAtIso,
@@ -136,7 +138,7 @@ export class LeaderboardService {
       const raw = this.storage.getItem(STORAGE_KEYS.LEADERBOARD_V1);
       if (!raw) return [];
       const parsed = JSON.parse(raw) as unknown;
-      return Array.isArray(parsed) ? (parsed as LeaderboardEntry[]) : [];
+      return Array.isArray(parsed) ? rankPlayers(parsed as LeaderboardEntry[], 12) : [];
     } catch {
       return [];
     }

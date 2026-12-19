@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
-const SCREENSHOT_DIR = path.join(process.cwd(), 'docs/screenshots');
+const SCREENSHOT_DIR = path.join(process.cwd(), process.env.WARMTH_SCREENSHOTS ?? 'docs/screenshots');
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
 
 interface Telemetry {
@@ -34,6 +34,17 @@ async function waitForScene(page: Page, sceneName: string, timeoutMs = 20_000): 
     sceneName,
     { timeout: timeoutMs },
   );
+}
+
+async function enterCity(page: Page, name: string, mobile = false): Promise<void> {
+  const field = page.getByRole('textbox', { name: 'Your player name' });
+  await expect(field).toBeVisible({ timeout: 25_000 });
+  await field.fill(name);
+  if (mobile) await page.locator('#player-submit').tap();
+  else await field.press('Enter');
+  await expect(page.locator('#player-dialog')).not.toBeVisible();
+  await waitForScene(page, 'MainMenuScene');
+  await page.waitForTimeout(450);
 }
 
 async function clickCanvasPoint(page: Page, gameX: number, gameY: number): Promise<void> {
@@ -87,7 +98,7 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
     const badResponses: string[] = [];
 
     page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
+      if (['error', 'warning'].includes(msg.type())) consoleErrors.push(msg.text());
     });
     page.on('pageerror', (err) => pageErrors.push(err.message));
     page.on('response', (res) => {
@@ -97,7 +108,12 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
     });
 
     await page.goto('/');
-    await waitForScene(page, 'MainMenuScene', 25_000);
+    await expect(page.locator('#player-name')).toBeVisible({ timeout: 25_000 });
+    await page.keyboard.press('Escape');
+    await page.locator('#player-name').fill('admin');
+    await page.locator('#player-submit').click();
+    await expect(page.getByRole('alert')).toContainText('reserved');
+    await enterCity(page, 'Winter Fox');
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '01-main-menu.png') });
 
@@ -116,6 +132,8 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
     // Start New Campaign -> Story Intro -> Seva Kendra Depot Hub
     await clickCanvasPoint(page, 640, 368);
     await waitForScene(page, 'IntroScene');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, '01b-story.png') });
     await page.keyboard.press('Space');
     await page.waitForTimeout(120);
     await page.keyboard.press('Space');
@@ -133,6 +151,8 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
     // Verify collision stops walking north into Seva Kendra building
     const initial = await getTelemetry(page);
     expect(initial?.missionId).toBe('mission_1_first_light');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, '02a-depot.png') });
     expect(initial?.satchelWeight).toBe(5); // Mission 1 starter pack: 1 blanket + 1 khichdi + 1 chai + 1 warmer
 
     await page.keyboard.down('w');
@@ -144,7 +164,7 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
     // Navigate to Dadi Kamla (tile 14, 14 -> 232, 232) via Main N-S Cobble Street (x=296)
     await walkToWaypoint(page, 296, 440, 16);
     await walkToWaypoint(page, 296, 232, 16);
-    await walkToWaypoint(page, 248, 232, 18);
+    await walkToWaypoint(page, 244, 232, 15);
 
     await page.waitForFunction(
       () =>
@@ -183,7 +203,8 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
     await walkToWaypoint(page, 296, 232, 16);
     await walkToWaypoint(page, 296, 504, 16);
     await walkToWaypoint(page, 536, 504, 16);
-    await walkToWaypoint(page, 536, 460, 18);
+    // A waypoint 20px south with 18px tolerance can stop beyond the 32px interaction radius.
+    await walkToWaypoint(page, 536, 453, 15);
 
     await page.waitForFunction(
       () =>
@@ -204,6 +225,9 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
     const m1Result = await getTelemetry(page);
     expect(m1Result?.outcome).toBe('mission_complete');
     expect(m1Result?.score ?? 0).toBeGreaterThan(800);
+    const winner = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('warmth_run_leaderboard_v1') ?? '[]')[0]);
+    expect(winner).toMatchObject({ volunteerName: 'Winter Fox', score: m1Result?.score });
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '04-mission-complete.png') });
 
     // Advance into Hub & verify Mission 2: Through the Fogline unlocked & launchable
@@ -231,7 +255,8 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
 
     // Open Leaderboard via MainMenuScene and verify saved progression + resume after page.reload()
     await page.reload();
-    await waitForScene(page, 'MainMenuScene', 25_000);
+    await expect(page.locator('#player-name')).toHaveValue('Winter Fox', { timeout: 25_000 });
+    await enterCity(page, 'Winter Fox');
 
     // Open Leaderboard & inspect
     await clickCanvasPoint(page, 640 - 345 + 2 * 138, 438);
@@ -247,6 +272,20 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
     await page.waitForTimeout(250);
     const resumed = await getTelemetry(page);
     expect(resumed?.missionId).toBe('mission_2_fogline');
+    expect(resumed?.playerX).toBeGreaterThan(750);
+
+    // Reload mid-walk, between mission checkpoints, and check ownership after switching back.
+    await walkToWaypoint(page, 755, 504, 14);
+    const beforeExit = await getTelemetry(page);
+    await page.reload();
+    await enterCity(page, 'Other Player');
+    const savedRun = () => page.evaluate(() =>
+      JSON.parse(localStorage.getItem('warmth_run_save_v1') ?? '{}').activeCampaign);
+    expect(await savedRun()).toBeNull();
+    await clickCanvasPoint(page, 640, 45);
+    await enterCity(page, 'WINTER FOX');
+    expect(await savedRun()).toMatchObject({ missionId: 'mission_2_fogline' });
+    expect(Math.abs((await savedRun()).playerX - beforeExit!.playerX!)).toBeLessThan(24);
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
@@ -261,12 +300,12 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
+      if (['error', 'warning'].includes(msg.type())) consoleErrors.push(msg.text());
     });
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/');
-    await waitForScene(page, 'MainMenuScene', 25_000);
+    await enterCity(page, 'Touch Runner', true);
     await page.waitForTimeout(300);
 
     const metrics = await page.evaluate(() => {
@@ -289,9 +328,27 @@ test.describe('WARMTH RUN Production Build End-to-End QA', () => {
     await waitForScene(page, 'HubScene');
     await clickCanvasPoint(page, 1280 - 208, 720 - 46);
     await waitForScene(page, 'GameplayScene');
-    await page.waitForTimeout(450);
-
+    await page.waitForTimeout(850);
+    const stick = page.locator('#touch-stick');
+    await expect(stick).toBeVisible();
     await page.screenshot({ path: path.join(SCREENSHOT_DIR, '07-mobile-gameplay-touch.png') });
+    await page.locator('#touch-target').tap();
+    await expect(page.locator('#route-title')).toContainText('Imran');
+    await page.locator('#touch-bag').tap();
+    await expect(page.locator('#touch-pause')).toHaveText('Close');
+    await page.locator('#touch-pause').tap();
+    await expect(page.locator('#touch-pause')).toHaveText('Pause');
+    const before = await getTelemetry(page);
+    const box = await stick.boundingBox();
+    if (!box || before?.playerX === undefined) throw new Error('Missing joystick or player');
+    await page.mouse.move(box.x + box.width * 0.85, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect.poll(async () => (await getTelemetry(page))?.playerX).toBeGreaterThan(before.playerX + 5);
+    await page.mouse.up();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(stick).toBeHidden();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(stick).toBeVisible();
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });

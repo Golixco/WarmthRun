@@ -30,16 +30,16 @@ export class RemoteAwsApiClient implements ApiClient {
     }
   }
 
-  public async startGameSession(missionId: string): Promise<StartedGameSession | null> {
+  public async startGameSession(missionId: string, nickname: string): Promise<StartedGameSession | null> {
     try {
       const res = await this.fetchWithTimeout(`${this.baseUrl}/session/start`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ missionId }),
+        body: JSON.stringify({ missionId, nickname }),
       });
       if (!res.ok) return null;
       const data = (await res.json()) as Partial<StartedGameSession>;
-      if (typeof data.runId === 'string' && typeof data.missionId === 'string') {
+      if (typeof data.runId === 'string' && data.missionId === missionId) {
         return {
           runId: data.runId,
           missionId: data.missionId,
@@ -67,7 +67,7 @@ export class RemoteAwsApiClient implements ApiClient {
     if (!runId) {
       return {
         ...localOut,
-        message: 'Saved locally (cloud run session was unavailable at start).',
+        message: 'Global play was unavailable at the start. Score saved on this device.',
       };
     }
 
@@ -97,7 +97,7 @@ export class RemoteAwsApiClient implements ApiClient {
         return {
           entry: json.entry,
           cloudSubmitted: true,
-          message: 'Score verified & published to AWS Global Leaderboard!',
+          message: 'Score saved to your global record.',
         };
       }
 
@@ -105,7 +105,7 @@ export class RemoteAwsApiClient implements ApiClient {
         return {
           ...localOut,
           duplicate: true,
-          message: 'Run already submitted on AWS Leaderboard (duplicate blocked).',
+          message: 'This run is already on the global leaderboard.',
         };
       }
 
@@ -118,7 +118,7 @@ export class RemoteAwsApiClient implements ApiClient {
     } catch {
       return {
         ...localOut,
-        message: 'Network unavailable — score saved locally cleanly.',
+        message: 'Network unavailable. Score saved on this device.',
       };
     }
   }
@@ -135,13 +135,12 @@ export class RemoteAwsApiClient implements ApiClient {
         };
       }
       const data = (await res.json()) as { entries?: LeaderboardEntry[] };
-      return {
-        entries: Array.isArray(data.entries) ? data.entries : [],
-      };
+      if (!Array.isArray(data.entries)) throw new Error('Invalid leaderboard response');
+      return { entries: data.entries };
     } catch {
       return {
         entries: [],
-        error: 'Cloud leaderboard unreachable — showing local records cleanly.',
+        error: 'Global leaderboard unavailable. Showing scores from this device.',
       };
     }
   }

@@ -15,6 +15,45 @@
       <div id="game-container" aria-label="Warmth Run: The Last Mile game canvas"></div>
       <div id="dom-toast-layer" aria-live="polite"></div>
     </main>
+    <aside id="portrait-pad" aria-label="Touch controls" hidden>
+      <section class="route-card">
+        <p id="route-stats"></p>
+        <h2 id="route-title"></h2>
+        <p id="route-detail"></p>
+      </section>
+      <section class="touch-deck">
+        <p id="touch-hint"></p>
+        <div class="touch-row">
+          <div id="touch-stick" aria-label="Drag to walk"><span></span></div>
+          <div class="touch-buttons">
+            <button id="touch-act">Interact</button>
+            <button id="touch-run">Hold to run</button>
+          </div>
+        </div>
+        <div class="touch-buttons shortcuts">
+          <button id="touch-target">Next target</button>
+          <button id="touch-bag">Bag</button>
+          <button id="touch-pause">Pause</button>
+        </div>
+      </section>
+    </aside>
+    <dialog id="player-dialog" aria-labelledby="player-title">
+      <form id="player-form" novalidate>
+        <div class="player-crest" aria-hidden="true"><span></span></div>
+        <p class="player-kicker">SURYANAGAR &nbsp; ✦ &nbsp; NIGHT SHIFT</p>
+        <h1 id="player-title">Warmth Run</h1>
+        <label for="player-name">Your player name</label>
+        <input id="player-name" name="nickname" placeholder="Enter your name" maxlength="18"
+          autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="go"
+          aria-describedby="player-note player-error" required />
+        <p id="player-note"></p>
+        <p id="player-error" role="alert"></p>
+        <div class="player-actions">
+          <button type="button" id="player-cancel">Cancel</button>
+          <button type="submit" id="player-submit">Enter city &nbsp; ›</button>
+        </div>
+      </form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -37,6 +37,7 @@ import type { BeaconProp, PickupProp } from '../entities/WorldProp';
 import { RippleEffects } from '../effects/RippleEffects';
 import { setupWorldCollisions } from '../physics/CollisionSetup';
 import { InteractionSystem } from '../systems/InteractionSystem';
+import { RouteGuide } from '../systems/RouteGuide';
 import { WarmthRippleSystem } from '../systems/WarmthRippleSystem';
 import { WeatherLightingSystem } from '../systems/WeatherLightingSystem';
 import { WorldMapBuilder, type BuiltWorld } from '../systems/WorldMapBuilder';
@@ -75,6 +76,7 @@ export interface HudSnapshot {
   targetX: number | null;
   targetY: number | null;
   targetName: string;
+  routeDistance?: number;
   promptLabel: string;
 }
 
@@ -88,6 +90,7 @@ export class GameplayScene extends Phaser.Scene {
   private lightingSystem!: WeatherLightingSystem;
   private rippleSystem!: WarmthRippleSystem;
   private interactionSystem!: InteractionSystem;
+  private routeGuide!: RouteGuide;
   private rippleEffects!: RippleEffects;
 
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
@@ -116,7 +119,9 @@ export class GameplayScene extends Phaser.Scene {
   private runUnlockedAchievements: AchievementId[] = [];
   private preCompletedObjectiveIds: string[] = [];
   private initialDistancePx = 0;
+  private resumePosition: { x: number; y: number } | null = null;
   private activeRunId: string | null = null;
+  private sessionRequest: Promise<string | null> | null = null;
   private runSubmitted = false;
 
   constructor() {
@@ -127,6 +132,8 @@ export class GameplayScene extends Phaser.Scene {
     const { saveManager } = getAppServices();
     const save = saveManager.getData();
     const checkpoint = data?.resumeCampaign ? save.activeCampaign : null;
+    this.resumePosition = checkpoint?.playerX !== undefined && checkpoint.playerY !== undefined
+      ? { x: checkpoint.playerX, y: checkpoint.playerY } : null;
 
     if (checkpoint) {
       this.mission = getCampaignMissionById(checkpoint.missionId);
@@ -137,6 +144,7 @@ export class GameplayScene extends Phaser.Scene {
       this.missionManager = new MissionManager(this.mission, this.preCompletedObjectiveIds);
       this.scoreManager = new ScoreManager({
         score: checkpoint.score,
+        optionalBonusScore: checkpoint.optionalBonusScore,
         streak: checkpoint.streak,
         bestStreak: checkpoint.bestStreak,
       });
@@ -207,7 +215,9 @@ export class GameplayScene extends Phaser.Scene {
     // 3. Player Volunteer Aarav
     const spawnX = this.mission.spawnTile.x * TILE_SIZE + TILE_SIZE / 2;
     const spawnY = this.mission.spawnTile.y * TILE_SIZE + TILE_SIZE / 2;
-    this.player = new Player(this, spawnX, spawnY, audioManager);
+    const resume = this.resumePosition;
+    const valid = resume && this.world.collisionLayer.getTileAtWorldXY(resume.x, resume.y + 5, true)?.index === -1;
+    this.player = new Player(this, valid ? resume.x : spawnX, valid ? resume.y : spawnY, audioManager);
     this.player.setDistanceWalkedPx(this.initialDistancePx);
     this.lightingSystem.attachPlayerLantern(this.player);
 
@@ -238,6 +248,7 @@ export class GameplayScene extends Phaser.Scene {
       this.litBeaconIds,
     );
     this.interactionSystem = new InteractionSystem(this.world);
+    this.routeGuide = new RouteGuide(this, this.world);
 
     // 6. Camera Setup (Integer 3x zoom + pixel rounding for crisp 16x16 pixel art!)
     const cam = this.cameras.main;
@@ -300,21 +311,28 @@ export class GameplayScene extends Phaser.Scene {
     // Save initial checkpoint on entry & asynchronously register AWS run session if configured
     saveManager.saveCampaignCheckpoint(this.buildCheckpointState());
     if (!this.activeRunId) {
-      void getAppServices()
-        .leaderboardService.startRunSession(this.mission.id)
-        .then((runId) => {
-          if (runId && this.scene.isActive(SCENE_KEYS.GAMEPLAY) && !this.shiftEnded) {
-            this.activeRunId = runId;
-            saveManager.saveCampaignCheckpoint(this.buildCheckpointState());
-          }
-        })
-        .catch(() => {
-          // Offline or API temporarily unreachable; game stays 100% playable locally
-        });
+      const request = getAppServices().leaderboardService
+        .startRunSession(this.mission.id, saveManager.getData().volunteerName)
+        .catch(() => null); // A network outage never blocks local play.
+      this.sessionRequest = request;
+      void request.then((runId) => {
+        // A paused run can receive its ID, but an earlier run cannot overwrite a restart.
+        if (runId && this.sessionRequest === request && !this.shiftEnded) {
+          this.activeRunId = runId;
+          saveManager.saveCampaignCheckpoint(this.buildCheckpointState());
+        }
+      });
     }
+
+    const checkpointOnExit = () => {
+      if (!this.shiftEnded) saveManager.saveCampaignCheckpoint(this.buildCheckpointState());
+    };
+    window.addEventListener('pagehide', checkpointOnExit);
 
     // 9. Clean up on Shutdown
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('pagehide', checkpointOnExit);
+      this.sessionRequest = null;
       this.world.waterAnimTimer?.remove(false);
       kb.off(Phaser.Input.Keyboard.Events.KEY_DOWN + 'E', onInteract);
       kb.off(Phaser.Input.Keyboard.Events.KEY_DOWN + 'SPACE', onInteract);
@@ -337,6 +355,8 @@ export class GameplayScene extends Phaser.Scene {
       `Mission ${this.mission.number}: ${this.mission.title} — ${this.mission.weatherAdvisory}`,
     );
     this.emitHudState();
+    // A reload during the end-of-mission celebration must still finish the run.
+    if (this.missionManager.isRequiredComplete()) this.checkMissionCompletion();
   }
 
   public update(_time: number, delta: number): void {
@@ -383,7 +403,8 @@ export class GameplayScene extends Phaser.Scene {
       envMod.speedMultiplier,
       envMod.staminaDrainMultiplier,
     );
-    this.lightingSystem.update(this.player);
+    this.lightingSystem.update(this.player, delta);
+    this.world.canopies.update(this.player.x, this.player.y);
 
     // Responsive proximity pickup (walk right up to a supply crate to scoop automatically!)
     if (!this.uiModalOpen) {
@@ -475,9 +496,10 @@ export class GameplayScene extends Phaser.Scene {
   public getHudSnapshot(): HudSnapshot {
     const activeObjectives = this.missionManager.getActiveObjectives();
     const tracked =
-      activeObjectives.length > 0
+      !this.shiftEnded && activeObjectives.length > 0
         ? activeObjectives[this.trackedIndex % activeObjectives.length]
         : null;
+    const route = this.routeGuide.update(this.player.x, this.player.y, tracked);
 
     return {
       missionId: this.mission.id,
@@ -509,8 +531,9 @@ export class GameplayScene extends Phaser.Scene {
       trackedObjective: tracked,
       playerX: this.player.x,
       playerY: this.player.y,
-      targetX: tracked ? tracked.markerX : null,
-      targetY: tracked ? tracked.markerY : null,
+      targetX: route?.x ?? tracked?.markerX ?? null,
+      targetY: route?.y ?? tracked?.markerY ?? null,
+      routeDistance: route?.distance,
       targetName: tracked ? tracked.markerLabel : '',
       promptLabel: this.lastPromptLabel,
     };
@@ -755,6 +778,7 @@ export class GameplayScene extends Phaser.Scene {
     if (!this.missionManager.isRequiredComplete()) return;
     this.shiftEnded = true;
     const isFinal = this.mission.nextMissionId === null;
+    this.emitHudState();
     this.events.emit(
       GAME_EVENTS.TOAST,
       isFinal
@@ -795,6 +819,9 @@ export class GameplayScene extends Phaser.Scene {
     return {
       missionId: this.mission.id,
       activeRunId: this.activeRunId,
+      playerX: this.player.x,
+      playerY: this.player.y,
+      optionalBonusScore: this.scoreManager.getOptionalBonusScore(),
       elapsedSec: this.elapsedSec,
       remainingSec: this.remainingSec,
       score: this.scoreManager.getScore(),
@@ -863,7 +890,7 @@ export class GameplayScene extends Phaser.Scene {
       result,
       save.volunteerName,
       save.unlockedAchievements.length,
-      this.activeRunId,
+      this.activeRunId ?? await this.sessionRequest,
     );
     result.cloudStatusMessage = lbOut.cloudStatusMessage;
     saveManager.update({ lastShiftResult: result });

@@ -41,6 +41,12 @@ export class AudioManager {
     return { ...this.settings };
   }
 
+  public restorePreferences(): void {
+    this.settings = this.saveManager.getData().audioSettings;
+    this.applyGlobalSettings();
+    this.applyStemVolumes();
+  }
+
   public setMasterVolume(value: number): void {
     this.settings.masterVolume = clamp(value, 0, 1);
     this.persistAndApply();

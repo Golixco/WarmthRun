@@ -105,6 +105,9 @@ export interface CampaignMissionDefinition {
 
 export interface CampaignResumeState {
   missionId: string;
+  playerX?: number;
+  playerY?: number;
+  optionalBonusScore?: number;
   activeRunId?: string | null;
   elapsedSec: number;
   remainingSec: number;
@@ -174,6 +177,7 @@ export interface ShiftResult {
   optionalBonusScore: number;
   efficiencyBonusScore: number;
   timeBonusScore: number;
+  warmthBonusScore?: number;
   deliveriesCompleted: number;
   totalDeliveries: number;
   optionalCompleted: number;

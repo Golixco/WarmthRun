@@ -8,6 +8,10 @@ import { publishTelemetry } from '../../utils/telemetry';
 import { createPixelPanel, PixelButton } from '../ui/PixelPanel';
 import { pixelTextStyle, PIXEL_FONTS } from '../ui/TextStyles';
 
+import { presentPlayerName } from '../ui/PlayerNameDialog';
+import { drawWinterSky } from '../effects/WinterSky';
+import { dressMarketStreet } from '../effects/WinterCity';
+
 export class MainMenuScene extends Phaser.Scene {
   private guideModal!: Phaser.GameObjects.Container;
   private aboutCloudModal!: Phaser.GameObjects.Container;
@@ -34,80 +38,15 @@ export class MainMenuScene extends Phaser.Scene {
     publishTelemetry({ scene: SCENE_KEYS.MAIN_MENU });
 
     // Night sky backdrop with cohesive 16x16 Suryanagar bazaar facades along bottom horizon
-    this.add.rectangle(width / 2, height / 2, width, height, 0x090e1a);
-    this.add.rectangle(width / 2, height - 110, width, 220, 0x111a30);
+    drawWinterSky(this);
 
-    const tileTex = this.textures.get(ASSET_KEYS.TILESET_IMAGE);
-    const registerFrame = (name: string, col: number, row: number): void => {
-      if (!tileTex.has(name)) {
-        tileTex.add(name, 0, col * 16, row * 16, 16, 16);
-      }
-    };
-    registerFrame('menu_cobble', 0, 19);
-    registerFrame('menu_sidewalk', 9, 1);
-    registerFrame('menu_roof_red_t', 18, 0);
-    registerFrame('menu_roof_red_b', 18, 1);
-    registerFrame('menu_wall_terra', 7, 19);
-    registerFrame('menu_roof_tan_t', 18, 3);
-    registerFrame('menu_roof_tan_b', 18, 4);
-    registerFrame('menu_wall_sand', 4, 19);
-
-    for (let x = 0, idx = 0; x < width; x += 32, idx++) {
-      const isTerra = Math.floor(idx / 4) % 2 === 0;
-      const isTall = Math.floor(idx / 6) % 2 === 0;
-      const topY = isTall ? height - 224 : height - 192;
-      const wallKey = isTerra ? 'menu_wall_terra' : 'menu_wall_sand';
-      this.add
-        .image(x, topY, ASSET_KEYS.TILESET_IMAGE, isTerra ? 'menu_roof_red_t' : 'menu_roof_tan_t')
-        .setOrigin(0, 0)
-        .setScale(2)
-        .setAlpha(0.88);
-      this.add
-        .image(x, topY + 32, ASSET_KEYS.TILESET_IMAGE, isTerra ? 'menu_roof_red_b' : 'menu_roof_tan_b')
-        .setOrigin(0, 0)
-        .setScale(2)
-        .setAlpha(0.88);
-      this.add
-        .image(x, topY + 64, ASSET_KEYS.TILESET_IMAGE, wallKey)
-        .setOrigin(0, 0)
-        .setScale(2)
-        .setAlpha(0.9);
-      if (isTall) {
-        this.add
-          .image(x, height - 128, ASSET_KEYS.TILESET_IMAGE, wallKey)
-          .setOrigin(0, 0)
-          .setScale(2)
-          .setAlpha(0.9);
-      }
-      if (idx % 2 === 0) {
-        const win = this.add.sprite(x + 16, height - 114, ASSET_KEYS.WORLD_PROPS, 4).setScale(2);
-        if (idx % 4 === 0) {
-          win.play(ANIM_KEYS.WINDOW_LIT, true);
-        } else {
-          win.setFrame(3);
-        }
-      }
-    }
-
-    for (let x = 0; x < width; x += 32) {
-      this.add
-        .image(x, height - 96, ASSET_KEYS.TILESET_IMAGE, 'menu_cobble')
-        .setOrigin(0, 0)
-        .setScale(2);
-      this.add
-        .image(x, height - 64, ASSET_KEYS.TILESET_IMAGE, 'menu_cobble')
-        .setOrigin(0, 0)
-        .setScale(2);
-      this.add
-        .image(x, height - 32, ASSET_KEYS.TILESET_IMAGE, 'menu_sidewalk')
-        .setOrigin(0, 0)
-        .setScale(2);
-    }
 
     const streetY = height - 90;
+    dressMarketStreet(this, width, height);
     const walker = this.add.sprite(160, streetY, ASSET_KEYS.PLAYER_SHEET, 16).setScale(3);
     walker.play(ANIM_KEYS.PLAYER_WALK_RIGHT, true);
-    this.tweens.add({
+    if (save.reducedMotion) walker.play('aarav-idle-down');
+    else this.tweens.add({
       targets: walker,
       x: width - 160,
       duration: 14000,
@@ -143,6 +82,17 @@ export class MainMenuScene extends Phaser.Scene {
         alpha: { start: 0.58, end: 0.1 },
       });
     }
+
+    if (!saveManager.hasConfirmedPlayer()) {
+      presentPlayerName(this);
+      return;
+    }
+
+    new PixelButton({
+      scene: this, x: width / 2, y: 45, width: 350, height: 38,
+      label: save.volunteerName + '   ·   Switch player', fontSize: '16px', audioManager,
+      onClick: () => presentPlayerName(this),
+    });
 
     // Title Card
     createPixelPanel(this, width / 2, 206, 760, 232, true, 0xffd166);
@@ -467,8 +417,8 @@ export class MainMenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const statusLine = leaderboardService.isAwsEnabled()
-      ? 'Cloud Status: CONNECTED to AWS Lambda Function URL'
-      : 'Cloud Status: Offline Local Ledger (configure VITE_API_BASE_URL after SAM deploy)';
+      ? 'Global scores enabled. You can still play when offline.'
+      : 'Local play. Scores and checkpoints stay on this device.';
 
     const body = this.add
       .text(
@@ -478,14 +428,13 @@ export class MainMenuScene extends Phaser.Scene {
           'WARMTH RUN: THE LAST MILE is a handcrafted Phaser 4.3.0 indie game with',
           'authored stories, layered pixel tilesets, and dynamic weather & lighting.',
           '',
-          'HOW AWS POWERS THE GLOBAL LEADERBOARD:',
-          '- Session Registration: Starting a mission issues a temporary server run ID via',
-          '  AWS Lambda (Node.js 22 Function URL) stored with 24h TTL in Amazon DynamoDB.',
-          '- Verified Submission: Completed scores validate nickname, bounds, run duration,',
-          '  and conditional DynamoDB writes to block duplicate submissions per run.',
-          '- Fast Top-10 Reads: Queries LEADERBOARD#GLOBAL without full-table scans.',
-          '- Free-Plan Guardrails: No EC2, RDS, NAT, API Gateway, or paid extras.',
-          `- ${statusLine}`,
+          'HOW THE LEADERBOARD WORKS',
+          'Your best mission score earns your place. Higher warmth breaks ties.',
+          'Matching names share one entry. Choose a unique public nickname.',
+          'Switch players from the main menu to keep local saves separate.',
+          '',
+          'Global play stores player names and scores in AWS DynamoDB.',
+          statusLine,
         ].join('\n'),
         pixelTextStyle('hudBody', {
           fontSize: '16px',

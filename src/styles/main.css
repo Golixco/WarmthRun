@@ -41,12 +41,10 @@ body {
 #game-container {
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 #game-container canvas {
+  display: block;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   touch-action: none;
@@ -71,4 +69,162 @@ body {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+#player-dialog {
+  margin: auto;
+  width: min(448px, calc(100vw - 38px));
+  max-width: none;
+  max-height: calc(100dvh - 28px);
+  overscroll-behavior: contain;
+  color: var(--cream);
+  background: linear-gradient(#1b2745, #0b1021 74%);
+  border: 2px solid var(--amber-warm);
+  outline: 4px solid #0b1021;
+  box-shadow: 0 0 0 6px #78564c, 0 10px 0 4px #090e1a, 0 18px 64px #030719bb;
+  color-scheme: dark;
+}
+#player-dialog::backdrop { background: #070d2066; }
+#player-form {
+  padding: 24px clamp(20px, 5vw, 38px) 30px;
+  font-size: 20px;
+  text-align: left;
+  border: 2px solid #78564c;
+}
+.player-crest {
+  display: grid;
+  place-items: center;
+  height: 66px;
+  background: radial-gradient(ellipse closest-side, #e68a2e44, transparent);
+}
+.player-crest span {
+  width: 48px;
+  height: 60px;
+  image-rendering: pixelated;
+  background: url('/assets/sprites/player-aarav.png') -192px 0 / 384px 240px;
+}
+.player-kicker {
+  color: var(--mist-blue);
+  font-size: 16px;
+  letter-spacing: 2px;
+  text-align: center;
+}
+#player-title {
+  font: 400 clamp(34px, 7vw, 46px)/1.1 'Jersey20', monospace;
+  text-transform: uppercase;
+  color: var(--amber-warm);
+  text-align: center;
+  text-shadow: 0 4px #78564c;
+  margin: 5px 0 22px;
+}
+#player-name, .player-actions button {
+  width: 100%;
+  font: inherit;
+  border: 2px solid #3b6e82;
+  border-radius: 0;
+  min-height: 46px;
+  color: var(--cream);
+  background-color: #131b33;
+}
+#player-name {
+  margin: 6px 0 9px;
+  padding: 9px 14px;
+  font-size: 24px;
+  color: #fff;
+  background: #080f20;
+  user-select: text;
+  touch-action: auto;
+  caret-color: var(--amber-warm);
+}
+#player-name:focus { outline: none; border-color: var(--mist-blue); }
+#player-name[aria-invalid="true"] { border-color: #ff957f; }
+#player-note, #player-error { font-size: 17px; line-height: 1.1; color: #adc8da; }
+#player-error { color: #ffab93; margin-top: 6px; min-height: 19px; }
+.player-actions { display: flex; gap: 12px; margin-top: 8px; }
+.player-actions button { cursor: pointer; box-shadow: 0 4px #050a15; }
+.player-actions button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
+#player-submit {
+  background: #ffb74d;
+  border-color: #fff2bd;
+  color: #231728;
+  box-shadow: 0 4px #a34d3b;
+  font-size: 23px;
+}
+#player-submit:hover { background: #ffd166; }
+.player-actions button:active { transform: translateY(2px); }
+@media (max-height: 500px) {
+  #player-form { padding-block: 12px 16px; }
+  .player-crest, .player-kicker { display: none; }
+  #player-title { font-size: 28px; margin: 0 0 8px; }
+  #player-error { min-height: 0; }
+}
+
+/* Use the space above and below Phaser's fitted canvas on tall touch screens. */
+#portrait-pad {
+  --gap: calc((100dvh - 56.25vw) / 2);
+  font-size: 19px;
+  color: #e7efff;
+}
+.route-card, .touch-deck {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92vw, 500px);
+  height: calc(var(--gap) - 12px);
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  gap: clamp(6px, 1.5dvh, 18px);
+}
+.route-card { top: 0; padding-top: env(safe-area-inset-top); }
+.route-card h2 { font: 400 30px/1 'Jersey20', monospace; color: var(--amber-warm); }
+#route-stats { color: #8ec4db; letter-spacing: 0.6px; }
+#route-detail { line-height: 1.12; }
+.touch-deck {
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  touch-action: none;
+}
+.touch-row { display: flex; align-items: center; justify-content: space-around; }
+#touch-stick {
+  display: grid;
+  place-items: center;
+  width: min(32vw, 16dvh, 135px);
+  aspect-ratio: 1;
+  background: radial-gradient(#234759, #131b33 65%);
+  border: 2px solid #8ec4db;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 6px #0b1021;
+}
+#touch-stick span {
+  width: 39%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--amber-warm);
+  border: 3px solid var(--cream);
+  box-shadow: 0 4px #a34d3b;
+  pointer-events: none;
+}
+.touch-buttons { display: flex; flex-direction: column; gap: 10px; }
+.touch-buttons button {
+  background: var(--night-indigo);
+  border: 2px solid #3b6e82;
+  color: #e7efff;
+  font: inherit;
+  min-height: 44px;
+  min-width: 35vw;
+  flex: 1;
+  touch-action: none;
+}
+#touch-act { color: var(--cream); border-color: #ffd166; background: #974815; }
+#touch-hint { color: var(--cream); text-align: center; }
+.shortcuts { flex-direction: row; }
+.shortcuts button { min-width: 0; }
+.touch-buttons button:active { border-color: #ffd166; background: #234759; }
+.touch-buttons button:disabled { opacity: 0.5; }
+@media (max-height: 740px) {
+  #portrait-pad { font-size: 17px; }
+  #touch-stick { width: 14dvh; }
+  .touch-deck { gap: 6px; }
+  .touch-buttons { gap: 6px; }
 }

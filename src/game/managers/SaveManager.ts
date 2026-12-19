@@ -10,6 +10,7 @@ import type {
 } from '../types';
 import { STORAGE_KEYS } from '../../utils/constants';
 import { clamp } from '../../utils/math';
+import { playerKey, validateNickname } from '../../../shared/players';
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -55,7 +56,7 @@ export function createDefaultSaveData(): SaveData {
   return {
     version: SAVE_VERSION,
     introSeen: false,
-    volunteerName: 'Aarav',
+    volunteerName: '',
     reducedMotion: detectSystemReducedMotion(),
     bestScore: 0,
     bestWarmthPercent: 0,
@@ -76,12 +77,42 @@ export function createDefaultSaveData(): SaveData {
 export class SaveManager {
   private readonly storage: StorageLike | null;
   private cached: SaveData;
+  private confirmed = false;
 
   constructor(
     storage: StorageLike | null = typeof window !== 'undefined' ? window.localStorage : null,
   ) {
     this.storage = storage;
     this.cached = this.load();
+  }
+
+  public hasConfirmedPlayer(): boolean {
+    return this.confirmed;
+  }
+
+  /** A different guest on the same device must never take over the previous run. */
+  public selectPlayer(raw: string): boolean {
+    const name = validateNickname(raw);
+    if (!name.ok) return false;
+    const key = playerKey(name.value);
+    const previous = this.cached;
+    if (previous.volunteerName && playerKey(previous.volunteerName) !== key) {
+      this.persist();
+      const existing = this.load(this.profileKey(key));
+      this.cached = playerKey(existing.volunteerName) === key ? existing : {
+        ...createDefaultSaveData(),
+        audioSettings: { ...previous.audioSettings },
+        reducedMotion: previous.reducedMotion,
+      };
+    }
+    this.cached.volunteerName = name.value;
+    this.confirmed = true;
+    this.persist();
+    return true;
+  }
+
+  private profileKey(name: string): string {
+    return STORAGE_KEYS.SAVE_V1 + ':' + playerKey(name);
   }
 
   public getData(): SaveData {
@@ -115,11 +146,11 @@ export class SaveManager {
     );
   }
 
-  public load(): SaveData {
+  public load(storageKey: string = STORAGE_KEYS.SAVE_V1): SaveData {
     const defaults = createDefaultSaveData();
     if (!this.storage) return defaults;
     try {
-      const raw = this.storage.getItem(STORAGE_KEYS.SAVE_V1);
+      const raw = this.storage.getItem(storageKey);
       if (!raw) return defaults;
       const parsed = JSON.parse(raw) as Partial<SaveData>;
       if (!parsed || typeof parsed !== 'object') return defaults;
@@ -149,14 +180,15 @@ export class SaveManager {
         : [];
 
       const activeCampaign = this.sanitizeResumeState(parsed.activeCampaign);
+      const name = validateNickname(parsed.volunteerName);
+      // Before name entry existed, all new saves were assigned Aarav automatically.
+      const legacy = !('namedProfile' in parsed);
+      if (legacy && activeCampaign) activeCampaign.activeRunId = null;
 
       return {
         version: SAVE_VERSION,
         introSeen: Boolean(parsed.introSeen),
-        volunteerName:
-          typeof parsed.volunteerName === 'string' && parsed.volunteerName.trim().length > 0
-            ? parsed.volunteerName.trim().slice(0, 18)
-            : defaults.volunteerName,
+        volunteerName: name.ok && !(legacy && name.value === 'Aarav') ? name.value : '',
         reducedMotion:
           typeof parsed.reducedMotion === 'boolean'
             ? parsed.reducedMotion
@@ -201,6 +233,9 @@ export class SaveManager {
     return {
       missionId: obj.missionId,
       activeRunId: typeof obj.activeRunId === 'string' ? obj.activeRunId : null,
+      playerX: Number.isFinite(obj.playerX) ? obj.playerX : undefined,
+      playerY: Number.isFinite(obj.playerY) ? obj.playerY : undefined,
+      optionalBonusScore: Math.max(0, Number(obj.optionalBonusScore) || 0),
       elapsedSec: Math.max(0, Number(obj.elapsedSec) || 0),
       remainingSec: clamp(remaining, 1, mission.timeLimitSec + 120),
       score: Math.max(0, Number(obj.score) || 0),
@@ -283,8 +318,9 @@ export class SaveManager {
       if (nextUnlockedMissionId) {
         nextUnlocked.add(nextUnlockedMissionId);
       }
-      this.cached.activeCampaign = null;
     }
+    // A finished run, including a timeout, can no longer accept another submission.
+    this.cached.activeCampaign = null;
 
     const prevMissionBest = this.cached.missionBestScores[result.missionId] ?? 0;
 
@@ -337,6 +373,7 @@ export class SaveManager {
 
   public reset(): SaveData {
     this.cached = createDefaultSaveData();
+    this.confirmed = false;
     this.persist();
     return this.getData();
   }
@@ -344,7 +381,11 @@ export class SaveManager {
   private persist(): void {
     if (!this.storage) return;
     try {
-      this.storage.setItem(STORAGE_KEYS.SAVE_V1, JSON.stringify(this.cached));
+      const serialized = JSON.stringify({ ...this.cached, namedProfile: true });
+      this.storage.setItem(STORAGE_KEYS.SAVE_V1, serialized);
+      if (this.cached.volunteerName) {
+        this.storage.setItem(this.profileKey(this.cached.volunteerName), serialized);
+      }
     } catch {
       // Ignore storage quota exceptions cleanly
     }

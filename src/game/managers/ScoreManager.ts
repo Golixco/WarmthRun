@@ -16,15 +16,20 @@ export class ScoreManager {
   private streak = 0;
   private bestStreak = 0;
 
-  constructor(initial?: { score?: number; streak?: number; bestStreak?: number }) {
+  constructor(initial?: { score?: number; optionalBonusScore?: number; streak?: number; bestStreak?: number }) {
     this.score = initial?.score ?? 0;
-    this.deliveryScore = initial?.score ?? 0;
+    this.optionalBonusScore = clamp(initial?.optionalBonusScore ?? 0, 0, this.score);
+    this.deliveryScore = this.score - this.optionalBonusScore;
     this.streak = initial?.streak ?? 0;
     this.bestStreak = initial?.bestStreak ?? 0;
   }
 
   public getScore(): number {
     return this.score;
+  }
+
+  public getOptionalBonusScore(): number {
+    return this.optionalBonusScore;
   }
 
   public getStreak(): number {
@@ -101,6 +106,7 @@ export class ScoreManager {
       optionalBonusScore: this.optionalBonusScore,
       efficiencyBonusScore,
       timeBonusScore,
+      warmthBonusScore: warmthBonus,
       deliveriesCompleted: params.deliveriesCompleted,
       totalDeliveries: params.totalDeliveries,
       optionalCompleted: params.optionalCompleted,

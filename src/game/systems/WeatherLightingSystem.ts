@@ -5,6 +5,7 @@ import { getAppServices } from '../managers/ServiceLocator';
 import { clamp, distanceBetween, lerp } from '../../utils/math';
 import type { FogBankProp } from '../entities/WorldProp';
 import type { Player } from '../entities/Player';
+import { WinterFootsteps } from '../effects/WinterFootsteps';
 
 export const WEATHER_LABELS: Record<WeatherCondition, string> = {
   normal_night: 'Clear Winter Night',
@@ -17,6 +18,8 @@ export class WeatherLightingSystem {
   private readonly scene: Phaser.Scene;
   private readonly fogBanks: FogBankProp[];
   private playerHalo: Phaser.GameObjects.PointLight | null = null;
+  private footsteps?: WinterFootsteps;
+  private calm = false;
   private playerMaskGlow: Phaser.GameObjects.Image | null = null;
   private frostEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private cityWarmth = 0;
@@ -65,6 +68,7 @@ export class WeatherLightingSystem {
   }
 
   public attachPlayerLantern(player: Player): void {
+    this.footsteps = new WinterFootsteps(this.scene, player);
     // Dual-stop warm lantern ground pool baked into single pass at depth 2
     this.playerMaskGlow = this.scene.add
       .image(player.x, player.y + 3, ASSET_KEYS.LIGHT_MASK)
@@ -127,8 +131,11 @@ export class WeatherLightingSystem {
     return { speedMultiplier: 1, staminaDrainMultiplier: 1 };
   }
 
-  public update(player: Player): void {
-    const lx = Math.round(player.x);
+  public update(player: Player, delta: number): void {
+    const calm = getAppServices().saveManager.isReducedMotion();
+    if (calm !== this.calm) this.applyParticleProfile();
+    this.footsteps?.update(player, delta, calm, this.condition === 'strong_cold_wind');
+    const lx = Math.round(player.x) + (player.getFacing() === 'left' ? -4 : 4);
     const ly = Math.round(player.y + 3);
     if (this.playerHalo) {
       this.playerHalo.setPosition(lx, ly);
@@ -165,7 +172,8 @@ export class WeatherLightingSystem {
 
   private applyParticleProfile(): void {
     if (!this.frostEmitter) return;
-    if (getAppServices().saveManager.isReducedMotion()) {
+    this.calm = getAppServices().saveManager.isReducedMotion();
+    if (this.calm) {
       this.frostEmitter.stop();
       return;
     }

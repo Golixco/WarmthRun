@@ -3,6 +3,7 @@ import type { DistrictId, SupplyType } from '../types';
 import { ANIM_KEYS, ASSET_KEYS } from '../managers/AssetManifest';
 import { NPCS } from '../data/npcs';
 import { NpcEntity } from '../entities/NpcEntity';
+import { dressWinterCity } from '../effects/WinterCity';
 import {
   BeaconProp,
   BonfireProp,
@@ -35,6 +36,7 @@ export interface BuiltWorld {
   beacons: BeaconProp[];
   bonfire: BonfireProp | null;
   waterAnimTimer: Phaser.Time.TimerEvent;
+  canopies: ReturnType<typeof dressWinterCity>['canopies'];
 }
 
 function getTiledProp<T>(
@@ -75,21 +77,7 @@ export class WorldMapBuilder {
     roadsLayer.setTint(0xd6e1f7);
     decorationsLayer.setTint(0xebf1fc);
 
-    // Animate Surya Canal water tiles (Row 18 cols 18..21 -> gids 505..508)
-    const waterTiles = groundLayer.filterTiles(
-      (t: Phaser.Tilemaps.Tile) => t.index >= 505 && t.index <= 508,
-    );
-    let waterFrameOffset = 0;
-    const waterAnimTimer = scene.time.addEvent({
-      delay: 280,
-      loop: true,
-      callback: () => {
-        waterFrameOffset = (waterFrameOffset + 1) % 4;
-        for (const t of waterTiles) {
-          t.index = 505 + ((t.x + t.y + waterFrameOffset) % 4);
-        }
-      },
-    });
+    const { waterAnimTimer, canopies } = dressWinterCity(scene, map);
 
     const collectObjects = (layerName: string) =>
       map.getObjectLayer(layerName)?.objects ?? [];
@@ -254,6 +242,7 @@ export class WorldMapBuilder {
       beacons,
       bonfire,
       waterAnimTimer,
+      canopies,
     };
   }
 }

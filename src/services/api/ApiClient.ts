@@ -27,7 +27,7 @@ export interface FetchLeaderboardResult {
 export interface ApiClient {
   readonly mode: 'local-stub' | 'aws-remote';
   checkHealth(): Promise<boolean>;
-  startGameSession(missionId: string): Promise<StartedGameSession | null>;
+  startGameSession(missionId: string, nickname: string): Promise<StartedGameSession | null>;
   submitShiftResult(
     result: ShiftResult,
     volunteerName: string,

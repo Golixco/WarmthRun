@@ -74,7 +74,13 @@ describe('MissionManager, ScoreManager & AchievementManager', () => {
     expect(badges).toContain('fog_navigator');
     expect(badges).toContain('warmth_keeper');
 
-    const result = score.finalizeShift({
+    const resumed = new ScoreManager({
+      score: score.getScore(),
+      optionalBonusScore: score.getOptionalBonusScore(),
+      streak: score.getStreak(),
+      bestStreak: score.getBestStreak(),
+    });
+    const result = resumed.finalizeShift({
       mission: m2,
       outcome: 'mission_complete',
       deliveriesCompleted: mgr.getDeliveriesCompletedCount(),
@@ -91,6 +97,11 @@ describe('MissionManager, ScoreManager & AchievementManager', () => {
 
     expect(result.routeEfficiencyPercent).toBe(100);
     expect(result.efficiencyBonusScore).toBeGreaterThan(0);
+    expect(result.warmthBonusScore).toBe(300);
+    expect(result.optionalBonusScore).toBeGreaterThan(0);
+    expect(result.optionalBonusScore).toEqual(score.getOptionalBonusScore());
+    expect(result.score).toBe(result.deliveryScore + result.optionalBonusScore +
+      result.efficiencyBonusScore + result.timeBonusScore + result.warmthBonusScore!);
     expect(result.score).toBeGreaterThan(1500);
 
     const finalBadges = AchievementManager.evaluateNewUnlocks({

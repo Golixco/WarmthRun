@@ -38,6 +38,9 @@ On the coldest night of the season, riverside fog rolls over Suryanagar's cobble
 
 ## Key Gameplay Features
 
+- **Player names and scores.** Confirm a public nickname before entering the city. Use **Switch player** to change profiles. Each name has a separate checkpoint on this device. Names ignore case and repeated spaces, so choose a distinct nickname. Guest names have no password or ownership check.
+- **Top 10.** Each player keeps one spot for their highest mission score. Ties favour higher Community Warmth, then the earlier submission. Set `VITE_API_BASE_URL` to the [Lambda backend](backend/README.md) to share scores and player statistics through DynamoDB. With no URL, the game uses the local leaderboard.
+- **Route guidance.** Select an objective or press `Q` to follow an amber trail around buildings and closed crossings. On tall touch screens, the current objective and movement controls sit above and below the map.
 - **3-Mission Authored Campaign (`v1.0.0`):**
   1. *Mission 1: First Light* — Learn weighted satchel logistics (6 capacity units), comfort Dadi Kamla & Imran Bhai, and explore optional bazaar pickups/braziers.
   2. *Mission 2: Through the Fogline* — Navigate heavy river mist around a barricaded bridge, recover the stranded Emergency Kit, comfort Meera & Kabir, and aid Harish to haul clear the North Gate shortcut.
