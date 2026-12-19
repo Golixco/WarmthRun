@@ -86,6 +86,10 @@ export class PreloadScene extends Phaser.Scene {
     const criticalKeys = new Set<string>([
       ASSET_KEYS.TILESET_IMAGE,
       ASSET_KEYS.TILEMAP_SURYANAGAR,
+      ASSET_KEYS.WINTER_STREETS,
+      ASSET_KEYS.WINTER_SCENERY,
+      ASSET_KEYS.WINTER_FX,
+      ASSET_KEYS.CANAL,
       ASSET_KEYS.PLAYER_SHEET,
       ASSET_KEYS.NPCS_SHEET,
     ]);

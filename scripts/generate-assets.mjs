@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { generateWinterArt } from './winter-art.mjs';
 
 const ROOT = process.cwd();
 const PUBLIC = path.join(ROOT, 'public');
@@ -1160,6 +1161,33 @@ function draw16x20Person(c, ox, oy, cfg) {
     c.px(cx - 2, cy - 4, '#111626');
   } else if (dir === 'right') {
     c.px(cx + 1, cy - 4, '#111626');
+  }
+
+  if (backpack) {
+    // Knit cap rim, visible coat sleeve and mitten on the arm opposite the lantern.
+    const side = dir === 'left' ? 1 : -1;
+    c.rect(cx - 3, cy - 7, 6, 1, '#446586');
+    c.rect(cx - 2, cy - 7, 2, 1, '#89aec9');
+    c.rect(cx + side * 4, cy + 1, 1, 3, coatLight);
+    c.px(cx + side * 4, cy + 4, PAL.saffronDark);
+    c.px(cx + side * 3, cy + 4, PAL.gold);
+    if (dir === 'up') {
+      // Draw the pack flap over the coat so it remains visible walking north.
+      c.rect(cx - 3, cy - 5, 6, 3, hair);
+      c.rect(cx - 3, cy - 2, 6, 2, PAL.saffron);
+      c.rect(cx - 3, cy, 6, 5, '#743b2d');
+      c.rect(cx - 2, cy + 1, 4, 3, '#b85830');
+      c.rect(cx - 3, cy, 6, 2, '#da7832');
+      c.rect(cx - 2, cy, 4, 1, PAL.gold);
+      c.px(cx, cy + 2, PAL.cream);
+    }
+    if (dir === 'left' || dir === 'right') {
+      c.rect(cx + side * 3, cy - 5, 1, 3, hair);
+      c.rect(cx + side * 4, cy - 1, 1, 2, PAL.saffron);
+      c.px(cx + side * 5, cy - 1 + stride, PAL.gold);
+      c.px(cx + side * 6, cy - 1 + stride, '#d95825');
+      c.rect(cx - 1, cy + 1, 2, 2, '#588ab1');
+    }
   }
 
   // Hand Lantern / Delivery Parcel
@@ -2627,12 +2655,19 @@ function fixKenneyFontCmaps() {
   }
 }
 
+if (process.argv.includes('--winter')) {
+  generateWinterArt(PixelCanvas, PUBLIC);
+  generatePlayerSheet();
+  process.exit(0);
+}
+
 generateTileset();
 generatePlayerSheet();
 generateNpcSheet();
 generateWorldProps();
 generateEmotesAndUi();
 generateTilemap();
+generateWinterArt(PixelCanvas, PUBLIC);
 generateHarmonicStems();
 fixKenneyFontCmaps();
 

@@ -60,7 +60,6 @@ export class InteractionSystem {
     }
 
     for (const npc of this.world.npcs) {
-      npc.setHighlighted(false);
       const dist = distanceBetween(player.x, player.y, npc.x, npc.y);
       if (dist <= bestDist) {
         bestDist = dist;
@@ -110,8 +109,8 @@ export class InteractionSystem {
       };
     }
 
-    if (best?.npc) {
-      best.npc.setHighlighted(true);
+    for (const npc of this.world.npcs) {
+      npc.updateBadge(player.x, player.y, npc === best?.npc);
     }
 
     this.currentTarget = best;

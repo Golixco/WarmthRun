@@ -7,9 +7,46 @@ import { CAMPAIGN_MISSIONS } from '../src/game/data/missions';
 import { NPCS } from '../src/game/data/npcs';
 import { SUPPLIES } from '../src/game/data/supplies';
 import { InventoryManager } from '../src/game/managers/InventoryManager';
+import { RouteField } from '../src/game/systems/RouteField';
+import { obstacleFootprint } from '../src/game/physics/ObstacleFootprint';
 import { SATCHEL_MAX_WEIGHT, TILE_SIZE } from '../src/utils/constants';
 
 describe('Suryanagar Authored Data & Tiled Map Integrity', () => {
+  it('matches the baked street layer to the map grid and packs full pixel-art frames', () => {
+    const map = JSON.parse(fs.readFileSync('public/assets/maps/suryanagar.json', 'utf8'));
+    const dimensions = (file: string) => {
+      const png = fs.readFileSync(path.join('public/assets/tilesets', file + '.png'));
+      return [png.readUInt32BE(16), png.readUInt32BE(20)];
+    };
+    expect(dimensions('winter-streets')).toEqual([map.width * TILE_SIZE, map.height * TILE_SIZE]);
+    expect(dimensions('winter-scenery')).toEqual([4 * 64, 3 * 64]);
+    expect(dimensions('canal')).toEqual([6 * TILE_SIZE, 6 * 64]);
+    expect(dimensions('winter-fx')).toEqual([6 * TILE_SIZE, TILE_SIZE]);
+  });
+
+  it('reroutes across the south footbridge while the central crossing is blocked', () => {
+    const map = JSON.parse(fs.readFileSync('public/assets/maps/suryanagar.json', 'utf8'));
+    const tiles = map.layers.find((layer: { name: string }) => layer.name === 'Collision').data;
+    const field = new RouteField(map.width, tiles);
+    const tile = (x: number, y: number) => y * map.width + x;
+    const start = tile(46, 17);
+    const goal = tile(69, 24);
+    const marker = map.layers.find((layer: { name: string }) => layer.name === 'Interactive')
+      .objects.find((obj: { name: string }) => obj.name === 'central_bridge_barrier');
+    const { column, firstRow, rows } = obstacleFootprint(marker.name, marker.x, marker.y);
+    const crossing = Array.from({ length: rows }, (_, i) => tile(column, firstRow + i));
+    field.build(goal, new Set(crossing));
+    const detour = field.trace(start, 200);
+    expect(detour.at(-1)).toBe(goal);
+    expect(detour.some(t => crossing.includes(t))).toBe(false);
+    expect(detour.some(t => t >= tile(0, 49))).toBe(true);
+    field.build(goal, new Set());
+    const direct = field.trace(start, 200);
+    expect(direct.some(t => crossing.includes(t))).toBe(true);
+    expect(direct.length).toBeLessThan(detour.length);
+    expect(direct.length).toBe(field.steps(start));
+  });
+
   it('defines all 3 campaign missions cleanly with valid NPCs, markers, and solvable starter satchels', () => {
     expect(CAMPAIGN_MISSIONS).toHaveLength(3);
     expect(CAMPAIGN_MISSIONS.map((m) => m.title)).toEqual([

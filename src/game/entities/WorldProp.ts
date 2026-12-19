@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type { DistrictId } from '../types';
 import { ANIM_KEYS, ASSET_KEYS } from '../managers/AssetManifest';
+import { TILE_SIZE } from '../../utils/constants';
+import { obstacleFootprint } from '../physics/ObstacleFootprint';
 
 export class LanternProp extends Phaser.GameObjects.Sprite {
   public readonly districtId: DistrictId;
@@ -169,8 +171,8 @@ export class BonfireProp extends Phaser.GameObjects.Sprite {
 
     if (this.scene.renderer.type === Phaser.WEBGL) {
       this.scene.add
-        .pointlight(this.x, this.y - 3, 0xffae42, 60, 0.65, 0.1)
-        .setDepth(this.depth + 1);
+          .pointlight(this.x, this.y - 3, 0xffae42, 44, 0.18, 0.1)
+          .setDepth(2);
     }
 
     this.scene.add
@@ -190,6 +192,7 @@ export class BonfireProp extends Phaser.GameObjects.Sprite {
 
 export class ObstacleCartProp extends Phaser.Physics.Arcade.Sprite {
   public readonly obstacleId: string;
+  public readonly footprint: ReturnType<typeof obstacleFootprint>;
   public readonly missionOnly?: string;
   private cleared = false;
   private extraBeam: Phaser.GameObjects.Sprite | null = null;
@@ -204,6 +207,7 @@ export class ObstacleCartProp extends Phaser.Physics.Arcade.Sprite {
     const isBridgeBarrier = obstacleId === 'central_bridge_barrier';
     super(scene, x, isBridgeBarrier ? y - 8 : y - 4, ASSET_KEYS.WORLD_PROPS, isBridgeBarrier ? 21 : 6);
     this.obstacleId = obstacleId;
+    this.footprint = obstacleFootprint(obstacleId, x, y);
     this.missionOnly = missionOnly;
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
@@ -214,16 +218,13 @@ export class ObstacleCartProp extends Phaser.Physics.Arcade.Sprite {
       this.extraBeam = scene.add
         .sprite(x, y + 22, ASSET_KEYS.WORLD_PROPS, 21)
         .setDepth(y + 24);
-      if (this.body instanceof Phaser.Physics.Arcade.StaticBody) {
-        this.body.setSize(18, 66);
-        this.body.setOffset(-1, -18);
-        this.body.updateFromGameObject();
-      }
-    } else if (this.body instanceof Phaser.Physics.Arcade.StaticBody) {
-      // Blocks the 3-tile north shortcut gate cleanly (x=75, y=20..22)
-      this.body.setSize(16, 48);
-      this.body.setOffset(0, -10);
-      this.body.updateFromGameObject();
+    }
+    if (this.body instanceof Phaser.Physics.Arcade.StaticBody) {
+      // Use map coordinates for both crossings, including the 3-tile north shortcut gate.
+      // updateFromGameObject would shrink the collision area back to a single sprite.
+      const { column, firstRow, rows } = this.footprint;
+      this.body.setSize(TILE_SIZE, rows * TILE_SIZE, false);
+      this.body.setOffset(column * TILE_SIZE - this.body.x, firstRow * TILE_SIZE - this.body.y);
     }
   }
 

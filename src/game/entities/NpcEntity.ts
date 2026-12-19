@@ -10,6 +10,7 @@ export class NpcEntity extends Phaser.Physics.Arcade.Sprite {
   private readonly nameBadge: Phaser.GameObjects.Container;
   private readonly nameBg: Phaser.GameObjects.Rectangle;
   private readonly nameTag: Phaser.GameObjects.Text;
+  private highlighted = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: NpcDefinition) {
     super(scene, x, y, ASSET_KEYS.NPCS_SHEET, def.spriteRow * 8);
@@ -21,9 +22,9 @@ export class NpcEntity extends Phaser.Physics.Arcade.Sprite {
 
     this.setDepth(y + 8);
     if (this.body instanceof Phaser.Physics.Arcade.StaticBody) {
-      this.body.setSize(12, 8);
+      // Keep collision at the feet so the player can walk behind the sprite.
+      this.body.setSize(12, 8, false);
       this.body.setOffset(2, 11);
-      this.body.updateFromGameObject();
     }
 
     const animKey = this.warmed ? `npc-${def.id}-warm` : `npc-${def.id}-cold`;
@@ -105,7 +106,13 @@ export class NpcEntity extends Phaser.Physics.Arcade.Sprite {
     }
   }
 
-  public setHighlighted(highlighted: boolean): void {
+  public updateBadge(playerX: number, playerY: number, highlighted: boolean): void {
+    // Move the label above the emote when it would cover the player's face or backpack.
+    const overlaps = Math.abs(playerX - this.x) < this.nameBg.width * WORLD_UI_INV_SCALE / 2 + 7 &&
+      Math.abs(playerY - this.y - 13) < 14;
+    this.nameBadge.y = Math.round(this.y + (overlaps ? -32 : 13));
+    if (this.highlighted === highlighted) return;
+    this.highlighted = highlighted;
     this.nameTag.setColor(highlighted ? '#ffd166' : '#f4efe6');
     this.nameBg.setStrokeStyle(1, highlighted ? 0xffd166 : 0x455a82, 0.98);
     this.nameBg.setFillStyle(highlighted ? 0x121d38 : 0x091022, 0.95);

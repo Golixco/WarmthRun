@@ -4,6 +4,10 @@ import { NPCS } from '../data/npcs';
 export const ASSET_KEYS = {
   TILESET_IMAGE: 'suryanagar-tileset-img',
   TILEMAP_SURYANAGAR: 'suryanagar-map',
+  WINTER_STREETS: 'winter-streets',
+  WINTER_SCENERY: 'winter-scenery',
+  WINTER_FX: 'winter-fx',
+  CANAL: 'canal',
   PLAYER_SHEET: 'player-aarav',
   NPCS_SHEET: 'npcs-sheet',
   WORLD_PROPS: 'world-props',
@@ -74,6 +78,16 @@ export function queueGameAssets(load: Phaser.Loader.LoaderPlugin): void {
   // Tileset & 9-Layer Tiled Map
   load.image(ASSET_KEYS.TILESET_IMAGE, 'assets/tilesets/suryanagar-tileset.png');
   load.tilemapTiledJSON(ASSET_KEYS.TILEMAP_SURYANAGAR, 'assets/maps/suryanagar.json');
+  load.image(ASSET_KEYS.WINTER_STREETS, 'assets/tilesets/winter-streets.png');
+  load.spritesheet(ASSET_KEYS.WINTER_SCENERY, 'assets/tilesets/winter-scenery.png', {
+    frameWidth: 64, frameHeight: 64,
+  });
+  load.spritesheet(ASSET_KEYS.WINTER_FX, 'assets/tilesets/winter-fx.png', {
+    frameWidth: 16, frameHeight: 16,
+  });
+  load.spritesheet(ASSET_KEYS.CANAL, 'assets/tilesets/canal.png', {
+    frameWidth: 96, frameHeight: 64,
+  });
 
   // Cohesive 16x20 Characters, 16x24 World Props & 16x16 Kenney Emotes
   load.spritesheet(ASSET_KEYS.PLAYER_SHEET, 'assets/sprites/player-aarav.png', {

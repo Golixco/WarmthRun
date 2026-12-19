@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { drawWinterSky } from '../effects/WinterSky';
+import { dressMarketStreet } from '../effects/WinterCity';
 import { PALETTE_CSS, SCENE_KEYS } from '../../utils/constants';
 import { ASSET_KEYS } from '../managers/AssetManifest';
 import { SceneTransitionManager } from '../managers/SceneTransitionManager';
@@ -19,19 +21,19 @@ const INTRO_SLIDES: IntroSlide[] = [
     heading: 'THE COLDEST NIGHT IN SURYANAGAR',
     districtTag: 'ACT I · OLD BAZAAR',
     body: 'A fierce north-river cold snap swept over Suryanagar at dusk. Shop shutters rattled closed, canal mist rose waist-high, and the streetlamps dimmed to pale winter frost.',
-    iconFrame: 5,
+    iconFrame: 6,
   },
   {
     heading: 'THREE NEIGHBOURHOODS WAITING',
     districtTag: 'ACT II · FOGLINE & LAST SHELTER',
     body: 'From elderly flower sellers in Old Bazaar to families stranded beside Fogline’s ghats and residents huddled at the Nayi Roshni Shelter—every mile matters before midnight.',
-    iconFrame: 6,
+    iconFrame: 2,
   },
   {
     heading: 'THE WARMTH RIPPLE',
     districtTag: 'ACT III · YOUR LANTERN',
     body: 'With a hand lantern and a 6-unit supply satchel from Seva Kendra, each delivery rekindles dark windows, warms streetlamps, clears the mist, and brings Suryanagar back to life.',
-    iconFrame: 4,
+    iconFrame: 8,
   },
 ];
 
@@ -59,7 +61,9 @@ export class IntroScene extends Phaser.Scene {
     saveManager.update({ introSeen: true });
     publishTelemetry({ scene: SCENE_KEYS.INTRO });
 
-    this.add.rectangle(width / 2, height / 2, width, height, 0x090e1a);
+    drawWinterSky(this);
+    dressMarketStreet(this, width, height);
+    this.add.rectangle(width / 2, height / 2, width, height, 0x090e1a, 0.42);
     if (!saveManager.isReducedMotion()) {
       this.add.particles(0, -10, ASSET_KEYS.PARTICLES, {
         frame: 0,
@@ -74,7 +78,8 @@ export class IntroScene extends Phaser.Scene {
 
     createPixelPanel(this, width / 2, height / 2 - 12, 780, 390);
 
-    this.iconSprite = this.add.sprite(width / 2, height / 2 - 135, ASSET_KEYS.UI_ICONS, 5).setScale(2);
+    this.iconSprite = this.add.sprite(width / 2, height / 2 - 90, ASSET_KEYS.WINTER_SCENERY, 6)
+      .setOrigin(0.5, 1).setScale(2);
 
     this.tagText = this.add
       .text(

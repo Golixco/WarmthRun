@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { drawWinterSky } from '../effects/WinterSky';
 import { CAMPAIGN_MISSIONS, getCampaignMissionById } from '../data/missions';
 import { SUPPLIES, SUPPLY_LIST } from '../data/supplies';
 import type { CampaignMissionDefinition, SupplyType } from '../types';
@@ -51,7 +52,9 @@ export class HubScene extends Phaser.Scene {
     const activeMission = getCampaignMissionById(this.selectedMissionId);
     this.inventory = new InventoryManager(activeMission.recommendedLoadout);
 
-    this.add.rectangle(width / 2, height / 2, width, height, 0x0b1021);
+    drawWinterSky(this, 0.55);
+    this.add.image(width - 135, 105, ASSET_KEYS.WINTER_SCENERY, 7).setOrigin(0.5, 1).setScale(2);
+    this.add.sprite(width - 193, 81, ASSET_KEYS.PLAYER_SHEET, 20).setScale(2);
     this.add.text(
       46,
       20,
@@ -109,15 +112,17 @@ export class HubScene extends Phaser.Scene {
         ? PALETTE_CSS.MINT
         : unlocked
           ? PALETTE_CSS.GOLD
-          : '#697c9c';
+          : '#a1b6cd';
+      this.add.image(102, y - 10, ASSET_KEYS.WINTER_SCENERY, [6, 8, 2][idx])
+        .setAlpha(unlocked ? 1 : 0.6);
 
       this.add.text(
-        84,
+        136,
         y - 25,
         `MISSION ${m.number}: ${m.title.toUpperCase()}`,
         pixelTextStyle('hudTitle', {
           fontSize: '18px',
-          color: unlocked ? '#f4efe6' : '#697c9c',
+          color: unlocked ? '#f4efe6' : '#a1b6cd',
         }),
       );
       this.add
@@ -133,17 +138,17 @@ export class HubScene extends Phaser.Scene {
         .setOrigin(1, 0);
 
       this.add.text(
-        84,
+        136,
         y - 2,
         `${m.subtitle}  ·  Weather: ${m.weatherLabel}`,
         pixelTextStyle('hudBody', {
           fontSize: '15px',
-          color: unlocked ? PALETTE_CSS.FROST_BLUE : '#556580',
+          color: unlocked ? PALETTE_CSS.FROST_BLUE : '#93abc5',
         }),
       );
 
       this.add.text(
-        84,
+        136,
         y + 16,
         unlocked
           ? best > 0

@@ -56,7 +56,11 @@ function getTintedBorderCanvas(
   if (drawFillAndShadow) {
     ctx.fillStyle = 'rgba(3, 6, 15, 0.56)';
     ctx.fillRect(2, 3, width, height);
-    ctx.fillStyle = 'rgba(9, 16, 34, 0.94)';
+    const wash = ctx.createLinearGradient(0, 0, 0, height);
+    wash.addColorStop(0, 'rgba(27, 39, 69, 0.97)');
+    wash.addColorStop(0.6, 'rgba(13, 22, 44, 0.96)');
+    wash.addColorStop(1, 'rgba(9, 16, 34, 0.96)');
+    ctx.fillStyle = wash;
     ctx.fillRect(3, 3, width - 6, height - 6);
     ctx.strokeStyle = 'rgba(38, 58, 102, 0.65)';
     ctx.lineWidth = 1;
@@ -97,7 +101,8 @@ export function createPixelPanel(
   tintHex = 0xe6b45c,
 ): Phaser.GameObjects.Image {
   const borderKey = ornate ? ASSET_KEYS.UI_BORDER_ORNATE : ASSET_KEYS.UI_BORDER_SLIM;
-  const cachedKey = getTintedBorderCanvas(scene, borderKey, width, height, 16, tintHex, true);
+  // Keep the ornamental stepped corners intact. Stretch only the plain centre strip.
+  const cachedKey = getTintedBorderCanvas(scene, borderKey, width, height, ornate ? 21 : 16, tintHex, true);
   const img = scene.add
     .image(Math.round(x), Math.round(y), cachedKey)
     .setDisplayOrigin(Math.round(width / 2), Math.round(height / 2));
