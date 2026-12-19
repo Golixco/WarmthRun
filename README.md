@@ -113,10 +113,10 @@ npm run package:dist      # Typechecks, bundles dist/handler.mjs via esbuild, ru
 
 ## Documentation Index
 
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) — Engine, scene lifecycle, Phaser 4 rendering rules, and AWS backend data flow
-- [`GAME_DESIGN_DOCUMENT.md`](GAME_DESIGN_DOCUMENT.md) — Campaign structure, districts, supply balance, Warmth Ripple, and achievements
-- [`AWS_LIVE_DEPLOYMENT.md`](AWS_LIVE_DEPLOYMENT.md) — Live CloudFront/S3/ACM/Lambda resource inventory, cost estimates, and teardown instructions
-- [`AWS_DEPLOYMENT.md`](AWS_DEPLOYMENT.md) — SAM template deployment guide, environment variables, and security bounds
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — Engine, scene lifecycle, Phaser 4 rendering rules, and AWS backend data flow.
+- [`GAME_DESIGN_DOCUMENT.md`](GAME_DESIGN_DOCUMENT.md) — Campaign structure, districts, supply balance, Warmth Ripple, and achievements.
+- [`AWS_LIVE_DEPLOYMENT.md`](AWS_LIVE_DEPLOYMENT.md) — Live CloudFront/S3/ACM/Lambda resource inventory, cost estimates, and teardown instructions.
+- [`AWS_DEPLOYMENT.md`](AWS_DEPLOYMENT.md) — SAM template deployment guide, environment variables, and security bounds.
 - [`COST_AND_FREE_TIER.md`](COST_AND_FREE_TIER.md) — $0 AWS Free Plan resource analysis and excluded paid services
 - [`TESTING_REPORT.md`](TESTING_REPORT.md) — Vitest unit tests, Playwright E2E desktop/mobile runs, visual QA, and secret scan results
 - [`ASSET_LICENSES.md`](ASSET_LICENSES.md) — Complete CC0 & MIT asset attribution table and font credits
