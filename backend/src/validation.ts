@@ -1,4 +1,7 @@
+import { validateNickname } from '../../shared/players.js';
 import type { MissionId, SubmitScoreInput } from './types.js';
+
+export { validateNickname };
 
 export const MAX_PAYLOAD_BYTES = 4096;
 
@@ -14,38 +17,13 @@ export const MISSION_CATALOG: Record<
 const UUID_V4_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-// Keep guest nicknames clean and free of HTML/control characters
-const NICKNAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{1,17}$/;
-
-const BLOCKED_TERMS = ['admin', 'moderator', 'system', 'null', 'undefined'];
-
 export function isValidMissionId(value: unknown): value is MissionId {
-  return typeof value === 'string' && value in MISSION_CATALOG;
-}
-
-export function validateNickname(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
-  if (typeof raw !== 'string') {
-    return { ok: false, error: 'Nickname must be a string.' };
-  }
-  const trimmed = raw.trim().replace(/\s+/g, ' ');
-  if (trimmed.length < 2 || trimmed.length > 18) {
-    return { ok: false, error: 'Nickname must be 2 to 18 characters long.' };
-  }
-  if (!NICKNAME_RE.test(trimmed)) {
-    return {
-      ok: false,
-      error: 'Nickname may use letters, digits, spaces, underscores, dots, or hyphens.',
-    };
-  }
-  if (BLOCKED_TERMS.includes(trimmed.toLowerCase())) {
-    return { ok: false, error: 'Please choose a volunteer nickname.' };
-  }
-  return { ok: true, value: trimmed };
+  return typeof value === 'string' && Object.hasOwn(MISSION_CATALOG, value);
 }
 
 export function validateStartSessionBody(
   body: unknown,
-): { ok: true; missionId: MissionId } | { ok: false; error: string } {
+): { ok: true; missionId: MissionId; nickname: string } | { ok: false; error: string } {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
     return { ok: false, error: 'Request body must be a JSON object.' };
   }
@@ -53,7 +31,9 @@ export function validateStartSessionBody(
   if (!isValidMissionId(missionId)) {
     return { ok: false, error: 'Invalid missionId.' };
   }
-  return { ok: true, missionId };
+  const name = validateNickname((body as { nickname?: unknown }).nickname);
+  if (!name.ok) return name;
+  return { ok: true, missionId, nickname: name.value };
 }
 
 export function validateSubmitScoreBody(
@@ -77,9 +57,9 @@ export function validateSubmitScoreBody(
     return { ok: false, error: 'Invalid missionId.' };
   }
 
-  const score = Number(b.score);
+  const score = b.score;
   const maxSane = MISSION_CATALOG[b.missionId].maxSaneScore;
-  if (!Number.isInteger(score) || score < 0 || score > maxSane) {
+  if (typeof score !== 'number' || !Number.isInteger(score) || score < 0 || score > maxSane) {
     return {
       ok: false,
       error: `Score must be an integer between 0 and ${maxSane} for this mission.`,

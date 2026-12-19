@@ -1,6 +1,7 @@
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { describe, expect, it } from 'vitest';
 import { createHandler } from '../src/handler.js';
+import { rankPlayers } from '../../shared/players.js';
 import { DuplicateSubmissionError } from '../src/store.js';
 import type { LeaderboardEntryRecord, SessionRecord, WarmthStore } from '../src/types.js';
 
@@ -31,9 +32,7 @@ class InMemoryWarmthStore implements WarmthStore {
   }
 
   public async getTopLeaderboard(limit: number): Promise<LeaderboardEntryRecord[]> {
-    return [...this.entries]
-      .sort((a, b) => (a.SK < b.SK ? 1 : a.SK > b.SK ? -1 : 0))
-      .slice(0, limit);
+    return rankPlayers(this.entries, limit);
   }
 }
 
@@ -122,6 +121,28 @@ describe('Warmth Run Serverless Lambda Handler', () => {
     expect(oversized.statusCode).toBe(413);
   });
 
+  it('requires a valid name and only accepts a score for the player who started the run', async () => {
+    const store = new InMemoryWarmthStore();
+    const fn = createHandler(store, { allowedOrigins: [TEST_ORIGIN], minRunDurationMs: 0 });
+    const missionId = 'mission_1_first_light';
+    const post = (path: string, body: object) =>
+      fn(makeEvent({ method: 'POST', origin: TEST_ORIGIN, path, body }));
+    for (const nickname of [undefined, '  ', 'ADMIN', '<bad>', '1234567890123456789']) {
+      expect((await post('/session/start', { missionId, nickname })).statusCode).toBe(400);
+    }
+    expect(store.sessions.size).toBe(0);
+    const start = await post('/session/start', { missionId, nickname: ' Sky   Runner ' });
+    const { runId } = JSON.parse(start.body!);
+    const body = {
+      runId, missionId, score: 1800, warmthPercent: 90, elapsedSec: 70,
+      achievementsCount: 1, deliveriesCompleted: 2, rank: 'Hearthkeeper',
+    };
+    expect((await post('/score/submit', { ...body, nickname: 'Another' })).statusCode).toBe(400);
+    expect(store.sessions.get(runId)?.submitted).toBe(false);
+    expect((await post('/score/submit', { ...body, nickname: 'sky runner' })).statusCode).toBe(201);
+    expect(store.entries).toMatchObject([{ volunteerName: 'Sky Runner', score: 1800 }]);
+  });
+
   it('creates run sessions, validates & deduplicates score submissions, and sorts top 10 leaderboard', async () => {
     const store = new InMemoryWarmthStore();
     const fn = createHandler(store, {
@@ -139,7 +160,7 @@ describe('Warmth Run Serverless Lambda Handler', () => {
           method: 'POST',
           path: '/session/start',
           origin: TEST_ORIGIN,
-          body: { missionId },
+          body: { missionId, nickname },
         }),
       );
       expect(startRes.statusCode).toBe(201);
@@ -189,6 +210,9 @@ describe('Warmth Run Serverless Lambda Handler', () => {
       }),
     );
     expect(dupRes.statusCode).toBe(409);
+    await submitScoreFor('mission_1_first_light', '  aarav  ', 1200);
+    const firstBoard = await fn(makeEvent({ method: 'GET', path: '/leaderboard' }));
+    expect(JSON.parse(firstBoard.body!).entries).toMatchObject([{ volunteerName: 'Aarav', score: 1840 }]);
 
     // Add 11 more runs across scores to test top-10 cap and descending sort
     for (let i = 1; i <= 11; i++) {
@@ -222,7 +246,7 @@ describe('Warmth Run Serverless Lambda Handler', () => {
         method: 'POST',
         path: '/session/start',
         origin: TEST_ORIGIN,
-        body: { missionId: 'mission_1_first_light' },
+        body: { missionId: 'mission_1_first_light', nickname: 'Speedy' },
       }),
     );
     const { runId } = JSON.parse(startRes.body ?? '{}') as { runId: string };

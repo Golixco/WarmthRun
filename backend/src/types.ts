@@ -6,6 +6,7 @@ export type MissionId =
 export interface SessionRecord {
   PK: string;
   SK: 'META';
+  volunteerName: string;
   runId: string;
   missionId: MissionId;
   startedAtIso: string;

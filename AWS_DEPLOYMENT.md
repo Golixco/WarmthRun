@@ -22,9 +22,9 @@ Browser (Phaser 4.3.0 + Vite Static Site)
   ├── Static Host: AWS Amplify Hosting (Basic $0) OR GitHub Pages Fallback
   └── HTTPS + Restricted CORS (VITE_API_BASE_URL)
         └── AWS Lambda Function URL (Node.js 22.x arm64, 128 MB, no API Gateway)
-              ├── POST /session/start   -> PutItem RUN#<runId> (24h TTL)
-              ├── POST /score/submit    -> GetItem + Conditional Update + PutItem LEADERBOARD#GLOBAL
-              ├── GET  /leaderboard     -> Query LEADERBOARD#GLOBAL (Top 10, zero Table Scan)
+              ├── POST /session/start   -> Transaction creates RUN#<runId> and updates PLAYER#<name>
+              ├── POST /score/submit    -> Transaction consumes run, writes score and updates player stats
+              ├── GET  /leaderboard     -> Query LEADERBOARD#GLOBAL for the 10 best distinct players
               └── GET  /health          -> Safe status payload
                     └── Amazon DynamoDB Standard Table (PROVISIONED: 1 RCU / 1 WCU)
 ```
@@ -156,7 +156,7 @@ curl.exe -s "$API_URL/health"
 $start = curl.exe -s -X POST "$API_URL/session/start" `
   -H "Content-Type: application/json" `
   -H "Origin: $ORIGIN" `
-  -d '{"missionId":"mission_1_first_light"}'
+  -d '{"missionId":"mission_1_first_light","nickname":"Aarav"}'
 $start
 
 # 3. Wait >= 5 seconds, then submit a score using the returned runId

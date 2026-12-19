@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { playerKey } from '../../shared/players.js';
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import {
   DuplicateSubmissionError,
@@ -175,6 +176,7 @@ export function createHandler(
         const session: SessionRecord = {
           PK: `RUN#${runId}`,
           SK: 'META',
+          volunteerName: check.nickname,
           runId,
           missionId: check.missionId,
           startedAtIso,
@@ -222,6 +224,10 @@ export function createHandler(
           );
         }
 
+        if (!session.volunteerName || playerKey(session.volunteerName) !== playerKey(input.nickname)) {
+          return jsonResponse(400, { error: 'Player name does not match this run.' }, origin, cfg);
+        }
+
         if (session.missionId !== input.missionId) {
           return jsonResponse(
             400,
@@ -265,7 +271,7 @@ export function createHandler(
           PK: 'LEADERBOARD#GLOBAL',
           SK: buildLeaderboardSortKey(input.score, recordedAtIso, input.runId),
           runId: input.runId,
-          volunteerName: input.nickname,
+          volunteerName: session.volunteerName,
           missionId: input.missionId,
           missionTitle,
           score: input.score,
