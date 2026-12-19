@@ -1,124 +1,325 @@
+<div align="center">
+
+<picture>
+  <source srcset="public/branding/warmth-run-emblem.svg" type="image/svg+xml">
+  <img src="public/branding/warmth-run-emblem.svg" alt="Warmth Run emblem" height="120">
+</picture>
+
+<br>
+
+<picture>
+  <source srcset="public/branding/wemakedevs-logo.svg" type="image/svg+xml">
+  <img src="public/branding/wemakedevs-logo.svg" alt="WeMakeDevs" height="48">
+</picture>
+&nbsp;&nbsp;&nbsp;&nbsp;
+<picture>
+  <source srcset="public/branding/aws-logo.svg" type="image/svg+xml">
+  <img src="public/branding/aws-logo.svg" alt="Amazon Web Services" height="48">
+</picture>
+
 # WARMTH RUN: THE LAST MILE
 
-> *"Every delivery brings the city a little closer to warmth."*
+### A pixel-art winter delivery game about community, logistics, and the warmth between neighbours.
 
-**WeMakeDevs Winter Hacks Submission** | **Play Live:** [https://warmthrun.golixco.com](https://warmthrun.golixco.com) | **Repository:** [Golixco/WarmthRun](https://github.com/Golixco/WarmthRun)
+**Made for the [WeMakeDevs AWS Winter Hacks](https://www.wemakedevs.org/aws/winter).**
 
-**Warmth Run: The Last Mile** is a handcrafted 3/4 top-down pixel-art indie game built with **Phaser 4.3.0**, **TypeScript**, **Vite**, and a serverless **AWS Lambda + Amazon DynamoDB + S3 + CloudFront** stack engineered within strict cost and Free-Tier guardrails.
+[![Play live](https://img.shields.io/badge/Play-Live%20Demo-e68a2e)](https://warmthrun.golixco.com)
+[![Engine](https://img.shields.io/badge/Engine-Phaser%204.3.0-ff6b35)](https://phaser.io/)
+[![Language](https://img.shields.io/badge/TypeScript-Strict-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
-Set on a biting winter night in **Suryanagar**, an interconnected Indian riverine city, you play as community volunteer **Aarav**, packing blankets, hot khichdi dabbas, ginger chai, charcoal handwarmers, and emergency kits at Seva Kendra Depot to deliver warmth across the city before midnight.
+</div>
+
+**Warmth Run: The Last Mile** is a 3/4 top-down narrative and logistics game built for desktop and mobile browsers. Play as Aarav, a community volunteer racing across the fogbound Indian river city of Suryanagar to deliver supplies before midnight.
+
+The game combines weighted inventory decisions, route planning, handcrafted conversations, environmental storytelling, and a signature visual system called **The Warmth Ripple**. Each successful delivery changes nearby windows, streetlights, fog, NPC reactions, music, and Suryanagar's Community Warmth meter.
+
+> *Every delivery brings the city a little closer to warmth.*
 
 ---
 
 ## Screenshots
 
-| Title Screen & Animated Street | Active NPC Delivery Dialogue |
+| Main Menu | NPC Dialogue |
 | --- | --- |
-| ![Main Menu](docs/screenshots/01-main-menu.png) | ![NPC Dialogue](docs/screenshots/02b-dialogue-clean.png) |
+| ![Main menu](docs/screenshots/01-main-menu.png) | ![NPC dialogue](docs/screenshots/02b-dialogue-clean.png) |
 
-| The Warmth Ripple in Old Bazaar | Through the Fogline (Surya Canal) |
+| Warmth Ripple | Fogline Route |
 | --- | --- |
-| ![Warmth Ripple](docs/screenshots/03-gameplay-warmth-ripple.png) | ![Fogline Canal Mist](docs/screenshots/04b-fogline-gameplay.png) |
+| ![Warmth Ripple](docs/screenshots/03-gameplay-warmth-ripple.png) | ![Fogline canal](docs/screenshots/04b-fogline-gameplay.png) |
 
-| Mission Complete Breakdown | Ledger & Mobile Touch Controls |
+| Mission Results | Mobile Controls |
 | --- | --- |
-| ![Mission Results](docs/screenshots/04-mission-complete.png) | ![Mobile Touch HUD](docs/screenshots/07-mobile-gameplay-touch.png) |
+| ![Mission results](docs/screenshots/04-mission-complete.png) | ![Mobile touch controls](docs/screenshots/07-mobile-gameplay-touch.png) |
 
 ---
 
-## Concept & Narrative
+## Play
 
-On the coldest night of the season, riverside fog rolls over Suryanagar's cobbled lanes and shutters the last market fires. Rather than combat or AI chatbots, every line of dialogue, item weight trade-off, and route shortcut is handcrafted around mutual aid across three contiguous districts:
+- **Live game:** [warmthrun.golixco.com](https://warmthrun.golixco.com)
+- **Platform:** Modern desktop and mobile browsers
+- **Runtime:** HTML5 / Canvas or WebGL
 
-1. **Old Bazaar (West)** — Sandstone market lanes, Seva Kendra Depot, Raju's steaming ginger chai stall, Dadi Kamla's flower bench, and Imran Bhai's clock-arch watchpost.
-2. **Fogline (Central Canal)** — Thick blue river mist rolling over the Surya Canal, blocked main bridge timbers forcing a detour south across the wooden plank footbridge, stranded commuters Meera & Kabir, and rickshaw puller Harish.
-3. **Last Shelter (East)** — Terrace tenements, Masterji Dev's freezing reading steps, Sister Asha's **Nayi Roshni Courtyard**, and the **Grand Community Bonfire** waiting to be lit.
+### Desktop Controls
 
----
+| Action | Keys |
+| --- | --- |
+| Move | `WASD` or arrow keys |
+| Brisk walk | `Shift` |
+| Interact / deliver | `E` or `Space` |
+| Satchel | `I` |
+| Objectives | `O` |
+| Cycle compass target | `Q` or `Tab` |
+| Pause | `Esc` or `P` |
 
-## Key Gameplay Features
-
-- **Player names and scores.** Confirm a public nickname before entering the city. Use **Switch player** to change profiles. Each name has a separate checkpoint on this device. Names ignore case and repeated spaces, so choose a distinct nickname. Guest names have no password or ownership check.
-- **Top 10.** Each player keeps one spot for their highest mission score. Ties favour higher Community Warmth, then the earlier submission. Set `VITE_API_BASE_URL` to the [Lambda backend](backend/README.md) to share scores and player statistics through DynamoDB. With no URL, the game uses the local leaderboard.
-- **Route guidance.** Select an objective or press `Q` to follow an amber trail around buildings and closed crossings. On tall touch screens, the current objective and movement controls sit above and below the map.
-- **3-Mission Authored Campaign (`v1.0.0`):**
-  1. *Mission 1: First Light* — Learn weighted satchel logistics (6 capacity units), comfort Dadi Kamla & Imran Bhai, and explore optional bazaar pickups/braziers.
-  2. *Mission 2: Through the Fogline* — Navigate heavy river mist around a barricaded bridge, recover the stranded Emergency Kit, comfort Meera & Kabir, and aid Harish to haul clear the North Gate shortcut.
-  3. *Mission 3: The Last Shelter* — Push through cold headwinds (using Ginger Chai pace boosts), assist Masterji Dev, collect the shelter cache once satchel space clears, and ignite Nayi Roshni Courtyard's hearth bonfire.
-- **Signature Mechanic — The Warmth Ripple:** Every completed delivery radiates amber shockwaves, turns cold dark shop windows gold, rekindles iron streetlamps, pushes back dense local fog clouds, shifts NPCs into smiling warmed animations with rising heart emotes, adds warmer harmonic musical stems in real time, and fills Suryanagar's Community Warmth Meter.
-- **Weighted Satchel & Refill Strategy:** Balance heavy `2`-unit Thermal Blankets against `1`-unit Hot Khichdi, Ginger Chai, Charcoal Handwarmers, and Emergency Warmth Kits across Seva Kendra Depot and Raju's Chai Stall.
-- **Full Desktop & Mobile Controls:** Keyboard (`WASD` / `Arrow Keys`, `Shift` Sprint, `E`/`Space` Interact, `I` Bag, `O` Objectives, `Q`/`Tab` Compass target cycle, `Esc`/`P` Pause) and responsive virtual thumbstick + touch action buttons (`Pad` toggle).
-- **Accessibility & Persistence:** Dedicated **Calm / Reduced Motion** mode (honors `prefers-reduced-motion: reduce` automatically and toggles inside Audio & Pause menus), **3-slider Audio & Mute mixer**, and versioned v2 `localStorage` checkpoints with graceful corruption recovery.
-- **Crisp Next-Gen Pixel Presentation & Performance:** Integer pixel scaling, OTS-patched Kenney pixel fonts paired with bundled `Jersey 15` / `Jersey 20` typography, 1:1 inverse-scaled world NPC badges, baked 9-slice ornate HUD frames, dual-stop radial light pools, and zero-FBO winter vignette framing designed to stay smooth on ordinary laptops.
-- **No Generative AI:** Zero runtime LLM APIs or generated NPC dialogue—every conversation and objective is authored deterministically.
+Touch devices use a responsive virtual thumbstick and on-screen action controls.
 
 ---
 
-## Technology Stack
+## Story and Setting
 
-- **Game Engine:** Phaser `4.3.0` (`Phaser.AUTO` WebGL with explicit WebGL guards & Canvas fallback)
-- **Language:** TypeScript (`strict: true`, `noUnusedLocals`, `noUnusedParameters`, `strictNullChecks`)
-- **Frontend Build:** Vite `8.4.4`, HTML5 + CSS3 responsive layout (`100dvh`, `touch-action: none`, safe-area padding)
-- **Testing & QA:** Vitest `5.1.2` (unit + backend handler tests) and Playwright `1.66.1` (production `vite preview` Desktop `1280x720` & Mobile `390x844` touch E2E tests)
-- **Serverless Backend (`backend/`):** Node.js `22.x` (`arm64`), TypeScript, AWS SDK v3 (`@aws-sdk/client-dynamodb`, `@aws-sdk/lib-dynamodb`), `esbuild`, AWS SAM (`template.yaml`), single AWS Lambda Function URL + single Provisioned (`1 RCU / 1 WCU`) Amazon DynamoDB Standard table
-- **Assets & Map Tooling:** Deterministic custom compiler (`scripts/generate-assets.mjs`) packing night-graded Kenney CC0 (`RPG Urban Pack`, `Fantasy UI Borders`, `Emote Pack`, `Smoke Particles`, `RPG/Interface/Jingle Audio`, `Kenney Fonts`), OpenGameArt CC0 (`wind1.wav`, `TownTheme.mp3`), custom `16x16` Suryanagar tiles, `16x20` animated spritesheets, synced D-Dorian audio stems, and a 9-layer `112x66` Tiled JSON world map.
+On the coldest night of the season, fog rolls across Suryanagar's river and market lanes. Aarav's supplies come from Seva Kendra Depot, and every recipient requires thoughtful packing and navigation.
+
+The campaign moves through three connected districts:
+
+1. **Old Bazaar** — Sandstone lanes, Raju's chai stall, the depot, Dadi Kamla, and Watchman Imran.
+2. **Fogline** — The Surya Canal, dense mist, stranded commuters, and a blocked bridge route.
+3. **Last Shelter** — Terrace homes, Masterji Dev, Nayi Roshni Courtyard, and the final community bonfire.
+
+There is no combat or generative AI dialogue. Missions, routes, NPC stories, objectives, and achievements are handcrafted and deterministic.
 
 ---
 
-## Local Setup & Commands
+## Gameplay
+
+### The Warmth Ripple
+
+Every completed delivery radiates an amber shockwave through the surrounding block. The ripple:
+
+- Rekindles shop windows and street lamps
+- Pushes back local fog
+- Warms NPC animations and unlocks grateful authored dialogue
+- Raises the Community Warmth meter
+- Advances synchronized ambient music stems
+- Helps unlock routes and the final shelter bonfire
+
+### Three Authored Missions
+
+| Mission | District | Focus |
+| --- | --- | --- |
+| **First Light** | Old Bazaar | Learn satchel logistics and complete first deliveries |
+| **Through the Fogline** | Fogline | Navigate barriers and stranded commuters through dense mist |
+| **The Last Shelter** | Last Shelter | Manage cold headwinds and ignite the community hearth |
+
+### Weighted Satchel
+
+The satchel has 6 weight units.
+
+| Supply | Weight | Primary use |
+| --- | :---: | --- |
+| Thermal Blanket | 2 | High-value warmth delivery |
+| Hot Khichdi | 1 | Light hot meal ration |
+| Ginger Chai | 1 | NPC delivery or a temporary sprint and wind-resistance boost |
+| Charcoal Handwarmer | 1 | Warmth delivery |
+| Emergency Warmth Kit | 1 | Field recovery and the final shelter mission |
+
+Players must plan pickups, depot refills, routes, and optional objectives while resources are limited.
+
+### Accessibility and Persistence
+
+- Calm / reduced-motion mode, synchronized with `prefers-reduced-motion`
+- Independent master, music, and sound-effect volume controls
+- Mute toggle
+- Responsive desktop and touch layouts
+- Versioned local checkpoints with graceful save recovery
+- Local ledger fallback when the shared leaderboard API is unavailable
+
+---
+
+## Technology
+
+<div align="center">
+
+### Game Experience
+
+[![Phaser](https://img.shields.io/badge/Phaser_4.3.0-20232A?style=for-the-badge&logo=phaser&logoColor=FF6B35)](https://phaser.io/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-20232A?style=for-the-badge&logo=typescript&logoColor=3178C6)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite_8-20232A?style=for-the-badge&logo=vite&logoColor=646CFF)](https://vite.dev/)
+[![HTML5](https://img.shields.io/badge/HTML5-20232A?style=for-the-badge&logo=html5&logoColor=E34F26)](https://developer.mozilla.org/docs/Web/HTML)
+[![CSS3](https://img.shields.io/badge/CSS3-20232A?style=for-the-badge&logo=css&logoColor=663399)](https://developer.mozilla.org/docs/Web/CSS)
+
+### Application Runtime
+
+[![Node.js](https://img.shields.io/badge/Node.js_22-1F2937?style=for-the-badge&logo=nodedotjs&logoColor=5FA04E)](https://nodejs.org/)
+[![AWS SDK](https://img.shields.io/badge/AWS_SDK_v3-1F2937?style=for-the-badge&logo=amazonwebservices&logoColor=FF9900)](https://docs.aws.amazon.com/sdk-for-javascript/)
+[![AWS SAM](https://img.shields.io/badge/AWS_SAM-1F2937?style=for-the-badge&logo=amazonwebservices&logoColor=FF9900)](https://aws.amazon.com/serverless/sam/)
+[![esbuild](https://img.shields.io/badge/esbuild-1F2937?style=for-the-badge&logo=esbuild&logoColor=FFCF00)](https://esbuild.github.io/)
+
+### Data & Infrastructure
+
+[![Amazon DynamoDB](https://img.shields.io/badge/Amazon_DynamoDB-111827?style=for-the-badge&logo=amazondynamodb&logoColor=4053D6)](https://aws.amazon.com/dynamodb/)
+[![AWS Lambda](https://img.shields.io/badge/AWS_Lambda-111827?style=for-the-badge&logo=awslambda&logoColor=FF9900)](https://aws.amazon.com/lambda/)
+[![Amazon S3](https://img.shields.io/badge/Amazon_S3-111827?style=for-the-badge&logo=amazons3&logoColor=569A31)](https://aws.amazon.com/s3/)
+[![Amazon CloudFront](https://img.shields.io/badge/Amazon_CloudFront-111827?style=for-the-badge&logo=amazoncloudfront&logoColor=8C4FFF)](https://aws.amazon.com/cloudfront/)
+[![Amazon CloudWatch](https://img.shields.io/badge/Amazon_CloudWatch-111827?style=for-the-badge&logo=amazoncloudwatch&logoColor=FF4F8B)](https://aws.amazon.com/cloudwatch/)
+
+### Testing & Quality
+
+[![Vitest](https://img.shields.io/badge/Vitest_5-20232A?style=for-the-badge&logo=vitest&logoColor=6E9F18)](https://vitest.dev/)
+[![Playwright](https://img.shields.io/badge/Playwright_1.66-20232A?style=for-the-badge&logo=playwright&logoColor=45BA4B)](https://playwright.dev/)
+[![Tiled](https://img.shields.io/badge/Tiled-20232A?style=for-the-badge&logo=tiled&logoColor=white)](https://www.mapeditor.org/)
+
+</div>
+
+<details>
+<summary><strong>View stack responsibilities</strong></summary>
+
+| Layer | Current Stack |
+|---|---|
+| **Game engine** | Phaser `4.3.0` · WebGL with Canvas fallback |
+| **Interface** | Strict TypeScript · Vite · responsive HTML/CSS |
+| **Rendering** | 3/4 top-down pixel art · 16x16 world tiles · 16x20 character sprites · integer scaling |
+| **World authoring** | Tiled JSON · 9-layer Suryanagar map · deterministic asset compiler |
+| **Client state** | Typed mission, inventory, score, achievement, save, and audio managers |
+| **Audio** | Synchronized D-Dorian ambient stems · sound effects · master/music/SFX controls |
+| **Backend API** | Node.js `22.x` · AWS SDK v3 · AWS SAM · Lambda Function URL |
+| **Database** | Amazon DynamoDB · provisioned `1 RCU / 1 WCU` · TTL cleanup |
+| **Static delivery** | Amazon S3 · CloudFront Origin Access Control · ACM HTTPS |
+| **Observability** | Amazon CloudWatch Logs · 7-day retention |
+| **Frontend testing** | Vitest unit tests · core managers · authored world data · API client |
+| **Browser testing** | Playwright desktop `1280x720` · mobile `390x844` |
+| **Deployment** | Vite production build · AWS SAM package · private static-site hosting |
+
+</details>
+
+For a complete implementation overview, see [ARCHITECTURE.md](ARCHITECTURE.md).
+
+---
+
+## AWS Architecture
+
+```mermaid
+flowchart LR
+    Browser[Browser / Game Client] --> CDN[Amazon CloudFront]
+    CDN --> S3[Private Amazon S3 Static Bundle]
+    Browser --> URL[Lambda Function URL]
+    URL --> Lambda[AWS Lambda Node.js 22 ARM64]
+    Lambda --> DynamoDB[Amazon DynamoDB]
+    Lambda --> Logs[Amazon CloudWatch Logs]
+```
+
+The frontend is served privately from S3 through CloudFront and ACM-managed HTTPS. The leaderboard API uses one ARM64 Lambda function and one provisioned DynamoDB table.
+
+The AWS client never contains AWS credentials. It communicates only with the public Lambda Function URL, and remote leaderboard calls fall back to local browser storage when the service is unavailable.
+
+Resource inventory and deployment details are documented in:
+
+- [AWS_LIVE_DEPLOYMENT.md](AWS_LIVE_DEPLOYMENT.md)
+- [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md)
+- [COST_AND_FREE_TIER.md](COST_AND_FREE_TIER.md)
+
+---
+
+## Repository Structure
+
+```text
+src/
+  game/          Scenes, entities, managers, systems, effects, UI, and domain data
+  services/      API clients and leaderboard adapters
+  styles/        Responsive layout and UI styling
+public/
+  assets/        Audio, fonts, maps, sprites, tilesets, and UI assets
+  branding/      Project and platform branding
+backend/
+  src/           Lambda handler, DynamoDB store, validation, and domain types
+  tests/         Backend handler tests
+tests/           Frontend and core-manager unit tests
+e2e/             Playwright desktop and mobile tests
+docs/screenshots/ Automated visual QA captures
+scripts/         Asset compilation and AWS teardown utilities
+```
+
+---
+
+## Local Development
 
 ### Prerequisites
-- Node.js `22.x` and npm `10+`
-- Google Chrome installed (for Playwright E2E desktop/mobile runs)
 
-### Frontend Setup
+- Node.js `22.x`
+- npm `10+`
+- Google Chrome for Playwright browser tests
+
+### Install and Run
+
 ```powershell
 npm install
-npm run generate:assets   # Compiles tileset, sprites, 9-layer Tiled map & audio into public/assets/
-npm run dev               # Starts local Vite dev server (http://localhost:5173)
+npm run generate:assets
+npm run dev
 ```
 
-### Verification & Production Build
-```powershell
-npm run typecheck         # Strict TypeScript check
-npm test                  # Vitest unit tests (frontend + backend handler = 13 tests)
-npm run build             # Builds production bundle into dist/
-npm run test:e2e          # Runs Playwright against `vite preview --port 4173` on Desktop & Mobile Chrome
-```
+Open `http://localhost:5173`.
 
-### Backend Package & Tests (`backend/`)
+To compile the backend package:
+
 ```powershell
 cd backend
 npm install
-npm run package:dist      # Typechecks, bundles dist/handler.mjs via esbuild, runs backend handler tests
+npm run package:dist
 ```
 
----
-
-## Architecture & AWS Serverless Design
-
-- **Modular Separation:** Scenes (`Boot`, `Preload`, `MainMenu`, `Intro`, `Hub`, `Gameplay`, `HUD`, `Pause`, `Results`, `Leaderboard`) act as slim UI/lifecycle coordinators delegating state to pure managers (`InventoryManager`, `MissionManager`, `ScoreManager`, `AchievementManager`, `SaveManager`, `AudioManager`), world systems (`WorldMapBuilder`, `WeatherLightingSystem`, `WarmthRippleSystem`, `InteractionSystem`), and API services (`LeaderboardService`, `RemoteAwsApiClient`). Full diagram in [`ARCHITECTURE.md`](ARCHITECTURE.md).
-- **Zero-Cost Guardrails (`backend/template.yaml`):** Uses **1 Lambda Function (`nodejs22.x`, `arm64`, `128 MB`)** with a buffered **Lambda Function URL** (`AuthType: NONE`, restricted `AllowOrigins` CORS) and **1 Provisioned DynamoDB Standard table (`1 RCU / 1 WCU`, 24h TTL on `RUN#<runId>`)** with **7-day CloudWatch Log retention**—omitting API Gateway, NAT Gateways, EC2, RDS, PITR, autoscaling, Streams, and GSIs.
-- **Offline Resilience:** When `VITE_API_BASE_URL` is unset or offline, the game operates seamlessly in local ledger mode without failing or crashing.
+Set `VITE_API_BASE_URL` to a deployed Lambda Function URL to use the shared leaderboard. Leave it unset for the local-ledger implementation.
 
 ---
 
-## Deployment & Repository Status
+## Verification
 
-- **Live Playable Game:** [https://warmthrun.golixco.com](https://warmthrun.golixco.com) — Hosted via private **Amazon S3** + **CloudFront OAC** + DNS-validated **ACM HTTPS** (`warmthrun.golixco.com`).
-- **Live Backend API:** **AWS Lambda Function URL (`nodejs22.x`, `arm64`, `128 MB`)** backed by **Amazon DynamoDB (`1 RCU / 1 WCU` Standard)** with 7-day CloudWatch log retention and CORS locked to `https://warmthrun.golixco.com` (see [`AWS_LIVE_DEPLOYMENT.md`](AWS_LIVE_DEPLOYMENT.md) and [`scripts/teardown-aws.sh`](scripts/teardown-aws.sh)).
-- **GitHub Repository:** [https://github.com/Golixco/WarmthRun](https://github.com/Golixco/WarmthRun)
+```powershell
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
+
+The verification suite covers strict TypeScript, authored map and game-data integrity, inventory and mission state, save recovery, leaderboard API behavior, Lambda handler validation, and desktop/mobile browser flows.
+
+See [TESTING_REPORT.md](TESTING_REPORT.md) for the latest automated and visual QA results.
 
 ---
 
-## Documentation Index
+## Deployment
 
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) — Engine, scene lifecycle, Phaser 4 rendering rules, and AWS backend data flow
-- [`GAME_DESIGN_DOCUMENT.md`](GAME_DESIGN_DOCUMENT.md) — Campaign structure, districts, supply balance, Warmth Ripple, and achievements
-- [`AWS_LIVE_DEPLOYMENT.md`](AWS_LIVE_DEPLOYMENT.md) — Live CloudFront/S3/ACM/Lambda resource inventory, cost estimates, and teardown instructions
-- [`AWS_DEPLOYMENT.md`](AWS_DEPLOYMENT.md) — SAM template deployment guide, environment variables, and security bounds
-- [`COST_AND_FREE_TIER.md`](COST_AND_FREE_TIER.md) — $0 AWS Free Plan resource analysis and excluded paid services
-- [`TESTING_REPORT.md`](TESTING_REPORT.md) — Vitest unit tests, Playwright E2E desktop/mobile runs, visual QA, and secret scan results
-- [`ASSET_LICENSES.md`](ASSET_LICENSES.md) — Complete CC0 & MIT asset attribution table and font credits
-- [`CONTRIBUTING.md`](CONTRIBUTING.md) — Coding standards (`AGENTS.md`), asset workflow, and verification requirements
-- [`VIDEO_SCRIPT.md`](VIDEO_SCRIPT.md) — 3-minute Winter Hacks demo narration and capture shot list
+The live build is hosted at [warmthrun.golixco.com](https://warmthrun.golixco.com).
+
+- Frontend: Vite build uploaded to S3 and distributed through CloudFront
+- Backend: AWS SAM package deployed to Lambda and DynamoDB
+- DNS and HTTPS: Custom Cloudflare DNS records and ACM certificate
+
+Follow [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md) for deployment instructions and [scripts/teardown-aws.sh](scripts/teardown-aws.sh) for resource cleanup.
+
+---
+
+## Documentation
+
+- [PROJECT_BRIEF.md](PROJECT_BRIEF.md) — Vision and roadmap
+- [GAME_DESIGN_DOCUMENT.md](GAME_DESIGN_DOCUMENT.md) — Mechanics, missions, and narrative
+- [ARCHITECTURE.md](ARCHITECTURE.md) — Scene and system design
+- [TECHNICAL_ARCHITECTURE.md](TECHNICAL_ARCHITECTURE.md) — Technical implementation notes
+- [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md) — SAM and infrastructure setup
+- [AWS_LIVE_DEPLOYMENT.md](AWS_LIVE_DEPLOYMENT.md) — Live AWS resource inventory
+- [COST_AND_FREE_TIER.md](COST_AND_FREE_TIER.md) — Cloud cost guardrails
+- [TESTING_REPORT.md](TESTING_REPORT.md) — Unit, backend, E2E, and visual QA
+- [ASSET_LICENSES.md](ASSET_LICENSES.md) — Asset attribution and licenses
+- [CONTRIBUTING.md](CONTRIBUTING.md) — Development standards
+
+---
+
+## Project Status
+
+The core authored campaign, desktop and mobile controls, accessibility settings, save system, local leaderboard, AWS-backed leaderboard, and production build are implemented.
+
+Planned future work includes a longer multi-night campaign, weather escalation events, expanded NPC stories, and cloud-save synchronization.
+
+---
+
+## Assets and Credits
+
+The game combines project-created art and code with CC0 art and audio resources. Full attribution and license details are available in [ASSET_LICENSES.md](ASSET_LICENSES.md).
