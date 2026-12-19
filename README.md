@@ -309,6 +309,7 @@ Follow [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md) for deployment instructions and [s
 - [TESTING_REPORT.md](TESTING_REPORT.md) — Unit, backend, E2E, and visual QA
 - [ASSET_LICENSES.md](ASSET_LICENSES.md) — Asset attribution and licenses
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Development standards
+- [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) — Demo narration and capture shot list
 
 ---
 
