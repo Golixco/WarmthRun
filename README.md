@@ -333,7 +333,7 @@ Follow [AWS_DEPLOYMENT.md](AWS_DEPLOYMENT.md) for deployment instructions and [s
 
 The core authored campaign, desktop and mobile controls, accessibility settings, save system, local leaderboard, AWS-backed leaderboard, and production build are implemented.
 
-Planned future work includes a longer multi-night campaign, weather escalation events, expanded NPC stories, and cloud-save synchronization.
+Planned future work includes a longer multi-night campaign, weather escalation events, expanded NPC stories and cloud-save synchronization.
 
 ---
 
