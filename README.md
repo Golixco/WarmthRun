@@ -1,80 +1,96 @@
+<h1 align="center">Warmth Run: The Last Mile</h1>
+
 <p align="center">
-  <img src="public/branding/warmth-run-emblem.svg" width="320" alt="Suryanagar Volunteer Corps lantern emblem">
+  <strong>Deliver winter supplies across a city that lights up as you play.</strong><br>
+  A single-player pixel-art game for <a href="https://www.wemakedevs.org/aws/winter">WeMakeDevs Winter Hacks 2026</a>
 </p>
 
-# Warmth Run: The Last Mile
+<p align="center">
+  <a href="https://warmthrun.golixco.com/"><strong>Play with global rankings</strong></a>
+  &nbsp; · &nbsp; <a href="https://d37imhej67v5bc.cloudfront.net/"><strong>AWS CloudFront · local scores</strong></a>
+  &nbsp; · &nbsp; <a href="#how-to-play">How to play</a>
+  &nbsp; · &nbsp; <a href="#run-locally">Run locally</a>
+</p>
 
-**[Play in your browser](https://warmthrun.golixco.com)** · [Controls](#controls) · [Campaign](#campaign) · [Run locally](#run-locally) · [Developer guide](#developer-guide)
+| Suryanagar after dark | First delivery in Old Bazaar |
+| :---: | :---: |
+| [![Warmth Run title screen above a lantern-lit winter market](docs/winter-hacks/night-market.png)](https://d37imhej67v5bc.cloudfront.net/) | ![Aarav delivers supplies to Dadi Kamla and the streetlights glow amber](docs/winter-hacks/warmth-ripple.png) |
 
-> “My hands are too stiff to tie up the last marigold baskets before the wind picks up.”
->
-> — Dadi Kamla, Old Bazaar
+## About the game
 
-You play Aarav, a volunteer on the night shift in Suryanagar. Dadi Kamla needs a blanket and ginger chai. Imran is still on watch at the Clock-Arch. You could take the shortest route to him, or light the market brazier on the way and race the clock for a bonus.
+You play Aarav, a volunteer in Suryanagar, a fictional Indian river city. Dadi Kamla needs a blanket and ginger chai to close her flower stall. Imran is still on watch across the bazaar. You can drink the chai to run faster, but then you’ll need another flask.
 
-**Warmth Run** is a single-player pixel-art delivery game for desktop and mobile browsers. Each delivery sends a **Warmth Ripple** down the street. Lamps come on, fog thins around the recipient, and new layers join the music as the neighbourhood warms up.
+Plan a route around blocked crossings and reach your neighbours before time runs out. Each delivery sends a **Warmth Ripple** down the street. Windows light up, fog recedes and new instruments join the music as Community Warmth rises.
 
-## Your first delivery
+## How to play
 
-1. Choose a nickname, start a new campaign and select **First Light**.
-2. Choose **Recommended Mission Pack**, then **Launch Mission 1**. A blanket, chai, khichdi and a handwarmer weigh **5 of 6 units**. You have everything for both deliveries and room for one small item.
-3. Follow the amber route to Dadi Kamla at the flower stalls. Interact once to speak and again to deliver. Watch the windows around her light up.
-4. Check the next stop on the minimap. **Finish any optional tasks before your last required delivery.** The mission ends as soon as all required tasks are complete.
+1. Enter a nickname, choose **Start New Campaign** and launch **First Light** with the recommended pack.
+2. Check **Goals** for supplies. Select a task and follow the amber route on the circular minimap.
+3. Interact once to talk and again to deliver. Use **Pack for** at Seva Kendra depot to restock.
+4. Finish side tasks before the last required objective. Completing it ends the shift.
 
-If you drink the chai for its 22-second speed boost, you’ll need another flask for Dadi Kamla. Track her delivery, return to Seva Kendra depot and choose **Pack for Dadi Kamla** to add just the missing supplies.
-
-## Controls
-
-| Action | Desktop | Mobile |
+| Action | Desktop | Mobile · landscape |
 | --- | --- | --- |
-| Move | `WASD` or arrow keys | Drag the left stick |
-| Sprint | Hold `Shift` while moving | Push the stick to the edge or hold **Run** |
-| Talk, deliver or pick up | `E` or `Space` | Tap the action button on the right |
-| Choose a destination | Click a checklist row or cycle with `Q` or `Tab` | Tap the top-left mission card, then choose a task |
-| Check supplies | `I` | **Bag** |
-| Read objective details | `O` | **Goals** |
-| Pause or change settings | `Esc` or `P` | **Pause** |
+| Move and sprint | `WASD` or arrows, hold `Shift` | Drag the stick to its edge or hold **Run** while moving |
+| Talk, deliver, collect or light a brazier | `E` or `Space` | Tap the amber action button |
+| Change destination | Click a task or cycle with `Q` or `Tab` | Tap the top-left mission card and choose a task |
+| Supplies and objectives | `I` for Bag, `O` for Goals | Tap **Bag** or **Goals** |
+| Pause and settings | `Esc` or `P` | Tap **Pause** |
 
-On a phone, hold the device sideways. The game requests fullscreen landscape where supported. The mission list slides back after you choose a task. Tap outside it to keep your current destination.
-
-The **circular minimap** sits at the lower left on desktop and beneath the shortcuts on mobile. The white arrow shows where you face. Follow the amber line around blocked crossings to the diamond. If the destination is beyond the map edge, an amber arrow points towards it.
-
-Open **Pause** to adjust music, effects and master volume or turn on reduced motion.
+**Your satchel holds six units.** A blanket weighs two. Khichdi, chai, handwarmers and emergency kits weigh one each.
 
 ## Campaign
 
-| Mission | Starting time | Route | Optional Ember Relay |
+For an optional **Ember Relay**, light a brazier and deliver to the named recipient within the bonus window. You can still finish the mission if you miss it.
+
+| Mission | Time | Required stops | Ember Relay |
 | --- | ---: | --- | --- |
-| **1 · First Light** | 3:00 | Cross Old Bazaar to help Dadi Kamla and Imran. Look for a lost parcel in the south. | Spice Market → Imran in **20s** for **+200** |
-| **2 · Through the Fogline** | 3:30 | Take the South Footbridge for the emergency kit. Help Meera and Kabir, then reach Harish to reopen the crossings. | West Ghat → Harish in **24s** for **+300** |
-| **3 · The Last Shelter** | 4:00 | Deliver to Masterji Dev to free up space for the kit. Bring it to Sister Asha at the courtyard hearth. | Terrace → Sister Asha in **15s** for **+450** |
+| **First Light** | 3:00 | Dadi Kamla and Imran in Old Bazaar | Spice Market → Imran · 20s · +200 |
+| **Through the Fogline** | 3:30 | Canal kit, Meera and Kabir, then Harish at the blocked crossings | West Ghat → Harish · 24s · +300 |
+| **The Last Shelter** | 4:00 | Masterji Dev, shelter kit and Sister Asha’s hearth | Terrace → Sister Asha · 15s · +450 |
 
-**To start a relay**, light the district’s brazier before helping its recipient. You get six seconds of extra speed and the route switches to that delivery. If the relay timer runs out, you can still finish the mission.
+## Screenshots
 
-**To improve your score**, plan a short route and save time. Your second delivery of the shift earns a 15% streak bonus. Finish the shift successfully for six extra points per second left on the clock.
+| Desktop · Finding a way across the canal | Mobile · Choosing the next stop |
+| :---: | :---: |
+| ![An amber route guides Aarav around the blocked bridge in Fogline](docs/winter-hacks/fogline.png) | ![The sliding mission list, joystick and action buttons in landscape mode](docs/winter-hacks/mobile-missions.png) |
 
 <details>
-<summary><strong>Gallery</strong> · Early builds of Old Bazaar and Fogline</summary>
+<summary><strong>View the depot, dialogue, results and leaderboard</strong></summary>
 
-| At the flower stalls | Along the canal |
-| --- | --- |
-| ![Aarav speaks with Dadi Kamla at the flower stalls](docs/screenshots/02b-dialogue-clean.png) | ![Aarav follows the canal through Fogline](docs/screenshots/04b-fogline-gameplay.png) |
-
-These captures predate the circular minimap and the mobile mission list.
+| Packing at Seva Kendra | Talking to Dadi Kamla |
+| :---: | :---: |
+| ![The mission briefing and a satchel holding five units](docs/winter-hacks/satchel.png) | ![Dadi Kamla’s dialogue and the supplies needed for her delivery](docs/winter-hacks/flower-stall.png) |
+| **Shift results** | **Local scores and volunteer honours** |
+| ![First Light score breakdown, warmth and achievements](docs/winter-hacks/shift-results.png) | ![The local leaderboard and five unlockable honours](docs/winter-hacks/leaderboard.png) |
 
 </details>
 
-## Saves and scores
+## Scores, saves and settings
 
-Choose a public nickname of **2–18 characters**. Start with a letter or number. You can also use spaces, dots, underscores and hyphens. **Switch player** lets people share one browser while keeping separate campaign checkpoints.
+- Earn points for deliveries, streaks, side tasks and warmth. Efficient routes and time left add bonuses. Unlock five volunteer honours across the campaign.
+- The leaderboard ranks the ten best scores, one per public nickname. Higher warmth breaks ties, then the earlier result wins.
+- **Switch player** keeps local profiles separate. Resume with the same nickname, browser and game address.
+- Pause to adjust volume, music and effects or choose **Calm** for reduced motion.
 
-- **Progress stays in this browser.** Return with the same nickname to continue. Clearing site data removes local saves.
-- **Each name gets one leaderboard spot.** Your best single mission score counts. Ties favour higher Community Warmth, then the earlier result, then alphabetical order. Capitalisation and extra spaces do not create separate entries.
-- **Shared scores are optional.** A configured AWS backend supplies the global top ten. The game falls back to local results if the service is unavailable. Nicknames are public guest labels, so anyone can use the same name.
+## Technology and AWS services
+
+We built the browser game with **Phaser 4.3.0**, **TypeScript**, **Vite** and a **Tiled** city map.
+
+| Service | Role in Warmth Run |
+| --- | --- |
+| Amazon S3 and CloudFront | Store the game in a private bucket and deliver it over HTTPS. |
+| AWS Certificate Manager | Provides the HTTPS certificate for the custom domain. |
+| AWS Lambda | Starts runs and validates names, missions, times and scores with Node.js 22. |
+| Amazon DynamoDB | Stores sessions, profiles and scores. Transactions prevent duplicate submissions. |
+| Amazon CloudWatch Logs | Retains Lambda logs for seven days. |
+| AWS SAM and CloudFormation | Define and deploy the [backend infrastructure](backend/template.yaml). |
+
+The leaderboard API accepts browser requests from [warmthrun.golixco.com](https://warmthrun.golixco.com/). The [direct CloudFront link](https://d37imhej67v5bc.cloudfront.net/) uses local scores. The game also saves scores locally if the API is unavailable.
 
 ## Run locally
 
-Use **Node.js 24.x** and npm. Node.js 22.x also works from version 22.12 onwards. The repository includes the playable assets. You can run the entire campaign without an AWS account.
+Use Node.js 24 and npm. Local play works without AWS.
 
 ```sh
 git clone https://github.com/Golixco/WarmthRun.git
@@ -83,29 +99,14 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173) or the address Vite prints. For a phone on the same Wi-Fi network, use Vite’s **Network** address.
+Open [localhost:5173](http://localhost:5173).
 
-## Developer guide
+<details>
+<summary><strong>Build, test and connect a leaderboard</strong></summary>
 
-The game uses **Phaser 4.3.0**, strict **TypeScript** and **Vite**. The world uses 16 × 16 tiles and a 3× gameplay camera. A separate HUD scene keeps the interface at 1×.
-
-### Where to make a change
-
-| Task | Start here |
-| --- | --- |
-| Edit a delivery, timer or conversation | [Missions](src/game/data/missions.ts) · [Characters](src/game/data/npcs.ts) · [Supplies](src/game/data/supplies.ts) |
-| Adjust tracking, packing or scoring | [MissionManager](src/game/managers/MissionManager.ts) · [InventoryManager](src/game/managers/InventoryManager.ts) · [ScoreManager](src/game/managers/ScoreManager.ts) |
-| Trace the route from the world to the map | [RouteGuide](src/game/systems/RouteGuide.ts) · [GameplayScene](src/game/scenes/GameplayScene.ts) · [Minimap](src/game/ui/Minimap.ts) |
-| Change the interface | [Desktop HUD](src/game/ui/DesktopHud.ts) · [Touch HUD](src/game/ui/TouchHud.ts) · [Styles](src/styles/main.css) |
-| Tune a delivery’s effects | [WarmthRippleSystem](src/game/systems/WarmthRippleSystem.ts) · [AudioManager](src/game/managers/AudioManager.ts) |
-| Follow a score from the browser to storage | [Ranking rules](shared/players.ts) · [LeaderboardService](src/services/leaderboard/LeaderboardService.ts) · [Lambda handler](backend/src/handler.ts) · [DynamoDB store](backend/src/store.ts) |
-
-### Build and test
-
-Run these commands from the repository root. The root test suite includes backend tests, so install both sets of dependencies. The Playwright projects use **Google Chrome** for desktop and emulated touch devices.
+Install the backend dependencies for the combined Vitest suite. Playwright uses Google Chrome for desktop and emulated mobile tests.
 
 ```sh
-npm ci
 npm --prefix backend ci
 npm run typecheck
 npm test
@@ -113,35 +114,18 @@ npm run build
 npm run test:e2e
 ```
 
-- `npm run preview` serves the production build from `dist/`.
-- `npm run test:e2e` starts a preview server on port 4173 by default. Set `WARMTH_SCREENSHOTS=test-results/screenshots` in your environment to keep captures out of the tracked gallery.
-- `npm --prefix backend run package:dist` builds the Lambda handler and runs the backend tests.
-- `npm run generate:assets` rebuilds generated files under `public/assets/`. Run it when changing the [asset generator](scripts/generate-assets.mjs) or its source art.
+For shared scores, set `VITE_API_BASE_URL` in `.env.local` to your Lambda Function URL, allow the frontend origin in the backend and restart Vite.
 
-### Connect the shared leaderboard
+</details>
 
-Leave `VITE_API_BASE_URL` empty for local play. To enable shared scores, deploy the [SAM template](backend/template.yaml) using the [AWS deployment guide](AWS_DEPLOYMENT.md). Set `AllowedOrigin` to the exact frontend origin, including the port for local development.
+## Project links and credits
 
-Create `.env.local` at the repository root using [.env.example](.env.example) as a starting point. Replace the example below with the deployed Lambda Function URL, then restart Vite or rebuild the frontend.
+[Source code](https://github.com/Golixco/WarmthRun) · [Architecture](ARCHITECTURE.md) · [Leaderboard API](backend/README.md) · [AWS deployment](AWS_DEPLOYMENT.md) · [Asset credits and licences](ASSET_LICENSES.md)
 
-```dotenv
-VITE_API_BASE_URL=https://YOUR_FUNCTION_ID.lambda-url.YOUR_REGION.on.aws
-```
-
-Vite embeds this value in the browser bundle. Use only the public URL here. Keep AWS credentials out of the frontend.
-
-The browser starts a run with `POST /session/start`, submits the result to `POST /score/submit` and reads standings from `GET /leaderboard`. The [Node.js 22 Lambda](backend/README.md) stores records in DynamoDB. Check the API with `GET /health`.
-
-## Project notes and credits
-
-- **Design** · [Project brief](PROJECT_BRIEF.md) · [Game design](GAME_DESIGN_DOCUMENT.md) · [Demo script](VIDEO_SCRIPT.md)
-- **Engineering** · [Architecture](ARCHITECTURE.md) · [Technical notes](TECHNICAL_ARCHITECTURE.md) · [Testing report](TESTING_REPORT.md) · [Contributing](CONTRIBUTING.md)
-- **Hosting** · [AWS deployment inventory](AWS_LIVE_DEPLOYMENT.md) · [Cost guide](COST_AND_FREE_TIER.md) · [GitHub Pages workflow](.github/workflows/deploy-gh-pages.yml)
-
-Warmth Run Studio built the game for [WeMakeDevs AWS Winter Hacks](https://www.wemakedevs.org/aws/winter). The [project manifest](package.json) lists the code under MIT. See [asset credits and licences](ASSET_LICENSES.md) for the original Suryanagar artwork, Kenney packs, music, fonts and sound effects.
+We used **OpenAI Codex** and **Antigravity** for coding assistance.
 
 <p align="center">
-  <img src="public/branding/wemakedevs-logo.svg" height="38" alt="WeMakeDevs">
+  <img src="public/branding/wemakedevs-logo.svg" height="36" alt="WeMakeDevs">
   &nbsp;&nbsp;&nbsp;
-  <img src="public/branding/aws-logo.svg" height="38" alt="Amazon Web Services">
+  <img src="public/branding/aws-logo.svg" height="36" alt="Amazon Web Services">
 </p>
