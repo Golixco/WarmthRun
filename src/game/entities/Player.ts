@@ -102,7 +102,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.prevX = this.x;
     this.prevY = this.y;
 
-    if (this.chaiBoostRemainingMs > 0) {
+    if (!locked && this.chaiBoostRemainingMs > 0) {
       this.chaiBoostRemainingMs = Math.max(0, this.chaiBoostRemainingMs - deltaMs);
     }
     if (this.actionLockMs > 0) {

@@ -11,10 +11,11 @@ export const CAMPAIGN_MISSIONS: CampaignMissionDefinition[] = [
     id: 'mission_1_first_light',
     number: 1,
     title: 'First Light',
+    relay: { start: 'obj_m1_opt_beacon', finish: 'obj_m1_imran', seconds: 20, points: 200 },
     subtitle: 'Old Bazaar · Supply Run Training',
     districtFocus: 'old_bazaar',
     introBriefing:
-      'Frost just swept across Old Bazaar. Restock at Seva Kendra Depot if needed, reach Dadi Kamla by the flower arcades and watchman Imran Bhai at the Clock-Arch, and assist any stranded bazaar corners along the way.',
+      'Find Dadi Kamla by the flower stalls and Imran by the Clock-Arch. Restock at Seva Kendra.',
     completionSummary:
       'Warm light spills across Old Bazaar! With Dadi Kamla and Imran Bhai sheltered from the freeze, the road toward Fogline Canal is ready.',
     timeLimitSec: 180,
@@ -116,16 +117,17 @@ export const CAMPAIGN_MISSIONS: CampaignMissionDefinition[] = [
     id: 'mission_2_fogline',
     number: 2,
     title: 'Through the Fogline',
+    relay: { start: 'obj_m2_opt_wharf', finish: 'obj_m2_harish', seconds: 24, points: 300 },
     subtitle: 'Surya Canal · Blocked Routes & Dense Mist',
     districtFocus: 'fogline',
     introBriefing:
-      'Thick river fog has settled over Surya Canal and ice-locked timbers block the Central Stone Bridge! Detour south via the Wooden Plank Footbridge, collect the stranded Emergency Kit, warm Meera & Kabir at the West Ferry Ghat, and reach Harish to clear the North Gate.',
+      'Cross the South Footbridge for the kit. Help Meera and Kabir, then ask Harish to clear the gate.',
     completionSummary:
       'Canal mist parts in golden bands across the ghats! Meera & Kabir are safe, and Harish hauled the North Gate cart clear toward Last Shelter.',
     timeLimitSec: 210,
     weather: 'dense_fog',
     weatherLabel: 'Dense River Fog',
-    weatherAdvisory: 'Central Bridge blocked! Detour via South Footbridge (y=50). Chai helps in wind.',
+    weatherAdvisory: 'Ice blocks Central Bridge. Use the South Footbridge and collect the kit by the ghat.',
     parDistancePx: 2700,
     spawnTile: { x: 11, y: 27 },
     recommendedLoadout: {
@@ -222,10 +224,11 @@ export const CAMPAIGN_MISSIONS: CampaignMissionDefinition[] = [
     id: 'mission_3_last_shelter',
     number: 3,
     title: 'The Last Shelter',
+    relay: { start: 'obj_m3_opt_beacon', finish: 'obj_m3_asha', seconds: 15, points: 450 },
     subtitle: 'Nayi Roshni Courtyard · The Final Mile',
     districtFocus: 'last_shelter',
     introBriefing:
-      'Gale-force cold gusts sweep across eastern Suryanagar. Carry blankets and charcoal to Masterji Dev on the East Terrace, pick up the Emergency Warmth Kit along the shelter avenue, and join Sister Asha at Nayi Roshni Courtyard to ignite the community bonfire!',
+      'Warm Masterji on the terrace. Take the kit to Sister Asha and light the courtyard bonfire.',
     completionSummary:
       'The Grand Bonfire roars inside Nayi Roshni Courtyard! Every district from Old Bazaar to Last Shelter glows with shared warmth tonight.',
     timeLimitSec: 240,

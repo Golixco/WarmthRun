@@ -236,6 +236,8 @@ export class SaveManager {
       playerX: Number.isFinite(obj.playerX) ? obj.playerX : undefined,
       playerY: Number.isFinite(obj.playerY) ? obj.playerY : undefined,
       optionalBonusScore: Math.max(0, Number(obj.optionalBonusScore) || 0),
+      relayDeadline: Number.isFinite(obj.relayDeadline) ? obj.relayDeadline : undefined,
+      relayWon: obj.relayWon === true,
       elapsedSec: Math.max(0, Number(obj.elapsedSec) || 0),
       remainingSec: clamp(remaining, 1, mission.timeLimitSec + 120),
       score: Math.max(0, Number(obj.score) || 0),

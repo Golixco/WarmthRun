@@ -42,6 +42,17 @@ describe('InventoryManager', () => {
 });
 
 describe('MissionManager, ScoreManager & AchievementManager', () => {
+  it('keeps an out-of-order selection and returns to the next required stop after completion', () => {
+    const mgr = new MissionManager(CAMPAIGN_MISSIONS[1]);
+    const [kit, meera, harish] = mgr.getRequiredObjectives();
+    expect(mgr.trackObjective(harish.id)).toBe(true);
+    mgr.completeObjective(kit.id, 12);
+    expect(mgr.getTrackedObjective()).toBe(harish);
+    mgr.completeObjective(harish.id, 30);
+    expect(mgr.trackObjective(harish.id)).toBe(false);
+    expect(mgr.getTrackedObjective()).toBe(meera);
+  });
+
   it('tracks required vs optional objectives, route efficiency, and unlocks all 5 achievements', () => {
     const m2 = CAMPAIGN_MISSIONS[1];
     const mgr = new MissionManager(m2);
@@ -215,5 +226,47 @@ describe('SaveManager v2 & LeaderboardService', () => {
 
     const remoteUrlClient = new RemoteAwsApiClient('https://invalid.local.example/');
     expect(remoteUrlClient.getBaseUrl()).toBe('https://invalid.local.example');
+  });
+});
+
+describe('Ember relays', () => {
+  it.each(CAMPAIGN_MISSIONS)('preserves the $title countdown and scores it once', mission => {
+    const { start, finish, seconds, points } = mission.relay;
+    const mgr = new MissionManager(mission);
+    expect(mgr.getRelay(0).target).toBe(start);
+    expect(mgr.completeObjective(start, 9)?.type).toBe('relight_beacon');
+    const resumed = new MissionManager(mission, mgr.getCompletedObjectiveIds(), mgr.relayCheckpoint());
+    expect(resumed.getRelay(10).target).toBe(finish);
+    const delivery = resumed.completeObjective(finish, 9 + seconds)!;
+    expect(delivery.type).toBe('deliver_npc');
+    expect(resumed.getRelay(100).won).toBe(true);
+    const score = new ScoreManager();
+    const base = new ScoreManager().awardObjective(delivery);
+    expect(score.awardObjective(delivery, points)).toBe(base + points);
+    expect(score.getOptionalBonusScore()).toBe(points);
+    expect(resumed.completeObjective(finish, 100)).toBeNull();
+  });
+
+  it('allows ordinary completion after expiry and when the delivery came first', () => {
+    const mission = CAMPAIGN_MISSIONS[0];
+    const { start, finish, seconds } = mission.relay;
+    for (const order of [[start, finish], [finish, start]]) {
+      const mgr = new MissionManager(mission);
+      mgr.completeObjective(order[0], 0);
+      expect(mgr.getRelay(seconds + 1).target).toBeUndefined();
+      expect(mgr.completeObjective(order[1], seconds + 2)).toBeTruthy();
+      expect(mgr.getRelay(seconds + 3).won).toBe(false);
+    }
+  });
+
+  it('packs only missing supplies and never partially fills a full bag', () => {
+    const reqs = CAMPAIGN_MISSIONS[0].objectives[0].requirements!;
+    const bag = new InventoryManager({ khichdi: 4 });
+    expect(bag.packMissing(reqs)).toBe(false);
+    expect(bag.getUsedWeight()).toBe(4);
+    bag.removeItem('khichdi', 2);
+    bag.addItem('chai');
+    expect(bag.packMissing(reqs)).toBe(true);
+    expect(bag.getSnapshot()).toMatchObject({ blanket: 1, chai: 1, khichdi: 2 });
   });
 });

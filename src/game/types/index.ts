@@ -83,6 +83,7 @@ export interface MissionObjectiveDefinition {
 }
 
 export interface CampaignMissionDefinition {
+  relay: { start: string; finish: string; seconds: number; points: number };
   id: string;
   number: number;
   title: string;
@@ -104,6 +105,8 @@ export interface CampaignMissionDefinition {
 }
 
 export interface CampaignResumeState {
+  relayDeadline?: number;
+  relayWon?: boolean;
   missionId: string;
   playerX?: number;
   playerY?: number;

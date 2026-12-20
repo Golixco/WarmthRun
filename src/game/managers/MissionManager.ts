@@ -16,10 +16,14 @@ export interface ObjectiveProgress {
 export class MissionManager {
   private readonly mission: CampaignMissionDefinition;
   private readonly progressMap: Map<string, ObjectiveProgress>;
+  private trackedObjective?: MissionObjectiveDefinition;
+  private relayDeadline?: number;
+  private relayWon = false;
 
   constructor(
     missionIdOrDef: string | CampaignMissionDefinition = 'mission_1_first_light',
     preCompletedObjectiveIds: string[] = [],
+    relay?: { relayDeadline?: number; relayWon?: boolean },
   ) {
     this.mission =
       typeof missionIdOrDef === 'string'
@@ -27,6 +31,8 @@ export class MissionManager {
         : missionIdOrDef;
 
     const doneSet = new Set(preCompletedObjectiveIds);
+    this.relayDeadline = relay?.relayDeadline;
+    this.relayWon = relay?.relayWon === true;
     this.progressMap = new Map(
       this.mission.objectives.map((obj) => [
         obj.id,
@@ -49,6 +55,21 @@ export class MissionManager {
 
   public getActiveObjectives(): MissionObjectiveDefinition[] {
     return this.mission.objectives.filter((obj) => !this.isCompleted(obj.id));
+  }
+
+  // Completing a different stop can change every index in the active list.
+  public trackObjective(id: string): boolean {
+    const objective = this.mission.objectives.find(o => o.id === id);
+    if (!objective || this.isCompleted(id)) return false;
+    this.trackedObjective = objective;
+    return true;
+  }
+
+  public getTrackedObjective(): MissionObjectiveDefinition | null {
+    if (this.trackedObjective && !this.isCompleted(this.trackedObjective.id)) {
+      return this.trackedObjective;
+    }
+    return this.getNextPriorityObjective();
   }
 
   public getRequiredObjectives(): MissionObjectiveDefinition[] {
@@ -88,7 +109,34 @@ export class MissionManager {
     if (!def || !prog || prog.completed) return null;
     prog.completed = true;
     prog.completedAtSec = elapsedSec;
+    const { start, finish, seconds } = this.mission.relay;
+    if (objectiveId === start && !this.isCompleted(finish)) {
+      this.relayDeadline = elapsedSec + seconds;
+    }
+    if (objectiveId === finish && this.relayDeadline !== undefined) {
+      this.relayWon = elapsedSec <= this.relayDeadline;
+    }
     return def;
+  }
+
+  public relayCheckpoint() {
+    return { relayDeadline: this.relayDeadline, relayWon: this.relayWon };
+  }
+
+  public getRelay(elapsed: number) {
+    const { start, finish, seconds, points } = this.mission.relay;
+    const marker = (id: string) => this.mission.objectives.find(o => o.id === id)!.markerLabel;
+    if (this.relayWon) return { label: `Ember relay complete  +${points} pts`, won: true };
+    if (this.isCompleted(finish)) return { label: 'Relay closed', won: false };
+    if (!this.isCompleted(start)) {
+      return { label: `${marker(start)} → ${marker(finish)} · ${seconds}s`, target: start, won: false };
+    }
+    // Old saves have no start time. Never grant a fresh window by reloading.
+    if (this.relayDeadline === undefined || elapsed > this.relayDeadline) {
+      return { label: 'Ember faded · Continue deliveries', won: false };
+    }
+    const left = Math.ceil(this.relayDeadline - elapsed);
+    return { active: true, label: `${left}s · Reach ${marker(finish)}  +${points}`, target: finish, won: false };
   }
 
   public getCompletedObjectiveIds(): string[] {

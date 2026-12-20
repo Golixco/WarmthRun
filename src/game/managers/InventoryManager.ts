@@ -70,6 +70,15 @@ export class InventoryManager {
     return missing;
   }
 
+  /** A failed quick pack must leave the courier's existing loadout intact. */
+  public packMissing(requirements: MissionRequirement[]): boolean {
+    const missing = this.getMissingRequirements(requirements);
+    const weight = missing.reduce((total, req) => total + req.quantity * SUPPLIES[req.type].weight, 0);
+    if (weight > this.getRemainingWeight()) return false;
+    for (const req of missing) this.addItem(req.type, req.quantity);
+    return true;
+  }
+
   public consumeRequirements(requirements: MissionRequirement[]): boolean {
     if (!this.hasRequirements(requirements)) return false;
     for (const req of requirements) {

@@ -40,7 +40,7 @@ export class ScoreManager {
     return this.bestStreak;
   }
 
-  public awardObjective(objective: MissionObjectiveDefinition): number {
+  public awardObjective(objective: MissionObjectiveDefinition, relayBonus = 0): number {
     if (objective.type === 'deliver_npc') {
       this.streak += 1;
       this.bestStreak = Math.max(this.bestStreak, this.streak);
@@ -53,13 +53,14 @@ export class ScoreManager {
     const streakMultiplier = objective.type === 'deliver_npc' ? 1 + (this.streak - 1) * 0.15 : 1;
     const earned = Math.round((objective.scoreBonus + supplyPoints) * streakMultiplier);
 
-    this.score += earned;
+    this.score += earned + relayBonus;
+    this.optionalBonusScore += relayBonus;
     if (objective.optional) {
       this.optionalBonusScore += earned;
     } else {
       this.deliveryScore += earned;
     }
-    return earned;
+    return earned + relayBonus;
   }
 
   public finalizeShift(params: {

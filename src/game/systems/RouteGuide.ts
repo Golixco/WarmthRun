@@ -13,6 +13,10 @@ export class RouteGuide {
   private lastTile = -1;
   private path: number[] = [];
 
+  public get routeTiles(): readonly number[] {
+    return this.path;
+  }
+
   constructor(scene: Phaser.Scene, private readonly world: BuiltWorld) {
     this.width = world.map.width;
     const tiles = world.collisionLayer.layer.data.flatMap(row => row.map(t => t?.index === 1 ? 1 : 0));
@@ -46,7 +50,7 @@ export class RouteGuide {
     }
     if (this.lastTile !== tile) {
       this.lastTile = tile;
-      this.path = target ? this.field.trace(tile, this.dots.length + 1) : [];
+      this.path = target ? this.field.trace(tile, this.field.steps(tile)) : [];
       this.dots.forEach((dot, i) => {
         const next = this.path[i + 1];
         dot.setVisible(next !== undefined && this.field.steps(next) > 0);

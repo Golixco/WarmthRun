@@ -8,6 +8,7 @@ import type {
   AchievementId,
   CampaignMissionDefinition,
   DistrictId,
+  Direction,
   GameplayInitData,
   MissionObjectiveDefinition,
   SatchelLoadout,
@@ -44,6 +45,7 @@ import { WorldMapBuilder, type BuiltWorld } from '../systems/WorldMapBuilder';
 import type { DialoguePayload } from '../ui/DialogueBox';
 
 export interface HudSnapshot {
+  relay: ReturnType<MissionManager['getRelay']>;
   missionId: string;
   missionNumber: number;
   missionTitle: string;
@@ -71,6 +73,8 @@ export interface HudSnapshot {
     completed: boolean;
   }>;
   trackedObjective: MissionObjectiveDefinition | null;
+  facing: Direction;
+  routeTiles: readonly number[];
   playerX: number;
   playerY: number;
   targetX: number | null;
@@ -106,7 +110,6 @@ export class GameplayScene extends Phaser.Scene {
   private remainingSec = 180;
   private elapsedSec = 0;
   private currentDistrictId: DistrictId = 'old_bazaar';
-  private trackedIndex = 0;
   private uiModalOpen = false;
   private shiftEnded = false;
   private lastPromptLabel = '';
@@ -141,7 +144,7 @@ export class GameplayScene extends Phaser.Scene {
       this.preCompletedObjectiveIds = [...checkpoint.completedObjectiveIds];
       this.collectedPickupIds = [...checkpoint.collectedPickupIds];
       this.litBeaconIds = [...checkpoint.litBeaconIds];
-      this.missionManager = new MissionManager(this.mission, this.preCompletedObjectiveIds);
+      this.missionManager = new MissionManager(this.mission, this.preCompletedObjectiveIds, checkpoint);
       this.scoreManager = new ScoreManager({
         score: checkpoint.score,
         optionalBonusScore: checkpoint.optionalBonusScore,
@@ -175,7 +178,8 @@ export class GameplayScene extends Phaser.Scene {
     this.runSubmitted = false;
 
     this.currentDistrictId = 'old_bazaar';
-    this.trackedIndex = 0;
+    const relay = this.missionManager.getRelay(this.elapsedSec);
+    if (relay.target === this.mission.relay.finish) this.missionManager.trackObjective(relay.target);
     this.uiModalOpen = false;
     this.shiftEnded = false;
     this.lastPromptLabel = '';
@@ -219,6 +223,11 @@ export class GameplayScene extends Phaser.Scene {
     const valid = resume && this.world.collisionLayer.getTileAtWorldXY(resume.x, resume.y + 5, true)?.index === -1;
     this.player = new Player(this, valid ? resume.x : spawnX, valid ? resume.y : spawnY, audioManager);
     this.player.setDistanceWalkedPx(this.initialDistancePx);
+    const { relayDeadline } = this.missionManager.relayCheckpoint();
+    if (relayDeadline !== undefined) {
+      const boostLeft = relayDeadline - this.mission.relay.seconds + 6 - this.elapsedSec;
+      if (boostLeft > 0) this.player.applyChaiBoost(Math.min(6, boostLeft) * 1000);
+    }
     this.lightingSystem.attachPlayerLantern(this.player);
 
     // 4. Dedicated Collision Layer + NPCs + Mission Obstacles
@@ -461,10 +470,7 @@ export class GameplayScene extends Phaser.Scene {
   }
 
   public setTrackedObjectiveId(objectiveId: string): void {
-    const active = this.missionManager.getActiveObjectives();
-    const idx = active.findIndex((o) => o.id === objectiveId);
-    if (idx >= 0) {
-      this.trackedIndex = idx;
+    if (!this.shiftEnded && this.missionManager.trackObjective(objectiveId)) {
       getAppServices().audioManager.playSfx(ASSET_KEYS.SFX_UI_SWITCH, 0.55);
       this.emitHudState();
     }
@@ -493,15 +499,19 @@ export class GameplayScene extends Phaser.Scene {
     return true;
   }
 
+  public getMinimapLayers() {
+    const { map, groundLayer, roadsLayer, buildingBaseLayer, decorationsLayer, foregroundLayer, obstacles } = this.world;
+    const scenery = this.children.getChildren().filter((child): child is Phaser.GameObjects.Image =>
+      child instanceof Phaser.GameObjects.Image && child.texture.key === ASSET_KEYS.WINTER_SCENERY);
+    return { map, groundLayer, roadsLayer, buildingBaseLayer, decorationsLayer, foregroundLayer, obstacles, scenery };
+  }
+
   public getHudSnapshot(): HudSnapshot {
-    const activeObjectives = this.missionManager.getActiveObjectives();
-    const tracked =
-      !this.shiftEnded && activeObjectives.length > 0
-        ? activeObjectives[this.trackedIndex % activeObjectives.length]
-        : null;
+    const tracked = this.shiftEnded ? null : this.missionManager.getTrackedObjective();
     const route = this.routeGuide.update(this.player.x, this.player.y, tracked);
 
     return {
+      relay: this.missionManager.getRelay(this.elapsedSec),
       missionId: this.mission.id,
       missionNumber: this.mission.number,
       missionTitle: this.mission.title,
@@ -529,6 +539,8 @@ export class GameplayScene extends Phaser.Scene {
         completed: this.missionManager.isCompleted(def.id),
       })),
       trackedObjective: tracked,
+      facing: this.player.getFacing(),
+      routeTiles: this.routeGuide.routeTiles,
       playerX: this.player.x,
       playerY: this.player.y,
       targetX: route?.x ?? tracked?.markerX ?? null,
@@ -570,9 +582,9 @@ export class GameplayScene extends Phaser.Scene {
   public cycleTrackedMission(): void {
     const active = this.missionManager.getActiveObjectives();
     if (active.length === 0) return;
-    this.trackedIndex = (this.trackedIndex + 1) % active.length;
-    getAppServices().audioManager.playSfx(ASSET_KEYS.SFX_UI_SWITCH, 0.55);
-    this.emitHudState();
+    const tracked = this.missionManager.getTrackedObjective();
+    const index = active.findIndex(o => o.id === tracked?.id);
+    this.setTrackedObjectiveId(active[(index + 1) % active.length].id);
   }
 
   public triggerInteract(): void {
@@ -643,7 +655,7 @@ export class GameplayScene extends Phaser.Scene {
         this.fullSatchelHintCooldownMs = 2600;
         this.events.emit(
           GAME_EVENTS.TOAST,
-          `Satchel full (${this.inventory.getUsedWeight()}/${this.inventory.getMaxWeight()})! Press [I] to drink Chai or drop an item.`,
+          `Satchel full (${this.inventory.getUsedWeight()}/${this.inventory.getMaxWeight()})! Open Bag to drink chai or drop an item.`,
         );
       }
       return;
@@ -694,6 +706,11 @@ export class GameplayScene extends Phaser.Scene {
         const pts = this.scoreManager.awardObjective(done);
         this.remainingSec = Math.min(this.mission.timeLimitSec + 90, this.remainingSec + done.timeBonusSec);
         this.rippleSystem.triggerBeaconRipple(beacon, done, pts);
+        const relay = this.missionManager.getRelay(this.elapsedSec);
+        if (relay.target === this.mission.relay.finish) {
+          this.setTrackedObjectiveId(relay.target);
+          this.player.applyChaiBoost(6000);
+        }
         this.evaluateLiveAchievements();
         this.events.emit(GAME_EVENTS.TOAST, `${beacon.label} lit! (+${pts} pts)`);
         this.checkMissionCompletion();
@@ -758,7 +775,9 @@ export class GameplayScene extends Phaser.Scene {
     this.player.playDeliverAnimation();
     getAppServices().audioManager.playSfx(ASSET_KEYS.SFX_CLOTH, 0.7);
 
-    const pointsEarned = this.scoreManager.awardObjective(done);
+    const bonus = done.id === this.mission.relay.finish && this.missionManager.getRelay(this.elapsedSec).won
+      ? this.mission.relay.points : 0;
+    const pointsEarned = this.scoreManager.awardObjective(done, bonus);
     this.remainingSec = Math.min(this.mission.timeLimitSec + 90, this.remainingSec + done.timeBonusSec);
 
     const ripple = this.rippleSystem.triggerDeliveryRipple(npc, done, pointsEarned);
@@ -817,6 +836,7 @@ export class GameplayScene extends Phaser.Scene {
 
   private buildCheckpointState() {
     return {
+      ...this.missionManager.relayCheckpoint(),
       missionId: this.mission.id,
       activeRunId: this.activeRunId,
       playerX: this.player.x,
