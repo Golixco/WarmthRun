@@ -37,7 +37,7 @@ WARMTH RUN/
 │   │   ├── api/                    # ApiClient contract, RemoteAwsApiClient (Lambda URL), AwsSyncService
 │   │   └── leaderboard/            # LeaderboardService with 30s cache & localStorage fallback
 │   └── game/
-│       ├── config/gameConfig.ts    # Phaser 4 config (pixelArt, roundPixels, Arcade, FIT scale, maxLights: 32)
+│       ├── config/gameConfig.ts    # Phaser 4 config (pixelArt, roundPixels, Arcade, CSS viewport sizing, maxLights: 32)
 │       ├── types/index.ts          # Domain interfaces across missions, saves, warmth ripple & API
 │       ├── data/                   # supplies.ts, districts.ts, npcs.ts, missions.ts, achievements.ts
 │       ├── entities/               # Player.ts, NpcEntity.ts, WorldProp.ts (Lantern, Window, Bonfire, Pickup, Beacon)
@@ -69,7 +69,9 @@ WARMTH RUN/
    - World renders at `3x` integer camera zoom (`pixelArt: true`, `roundPixels: true`) over the `112x66` (`1792x1056 px`) 9-layer Tiled world map.
    - `HUDScene` runs cleanly at `1x` zoom for legible typography (`Community Warmth` bar, 3 district pips, `PACE` & `Weather`, top-left objective checklist, top-right timer/score/drawer buttons, bottom satchel belt + directional `CompassIndicator`, `DialogueBox`, `DepotModal`, `Inventory` & `Objectives` drawers, and responsive `MobileControls`).
    - Opening any modal (`DialogueBox`, `DepotModal`, `InventoryDrawer`, `ObjectivesDrawer`) synchronizes `gameplay.setModalOpen(true)`, hides `MobileControls`, hides `CompassIndicator`, and hides bottom satchel belt elements so controls never collide.
-   - `RouteGuide` builds a reverse breadth-first distance field for the tracked objective. The guide shares obstacle footprints with Arcade Physics and recalculates when a barrier opens. `PortraitControls` provides larger touch targets on tall phones.
+   - `MissionManager` stores relay deadlines in elapsed mission seconds. Checkpoints retain the deadline and award state. `ScoreManager` includes the reward in optional points.
+   - `Minimap` draws a north-up HUD overlay from the Tiled street layers, winter paving and scenery sprites. It caches the terrain once per mission and reuses the route tiles from `RouteGuide`. The overlay follows the HUD pause, resume, modal and shutdown lifecycle.
+   - `RouteGuide` builds a reverse breadth-first distance field for the tracked objective. The guide shares obstacle footprints with Arcade Physics and recalculates when a barrier opens. `TouchHud` overlays landscape controls and converts joystick movement to landscape axes when CSS rotates the canvas. Phaser handles rotated canvas taps through its own transform.
 7. **`PauseScene`** pauses gameplay/HUD cleanly, offers real-time volume, Mute, and `Motion: Std/Calm` controls, shows per-district warmth bars, and restores gameplay state & telemetry on resume.
 8. **`ResultsScene` & `LeaderboardScene`** present score efficiency breakdowns, earned honours, guest run score submission (when `VITE_API_BASE_URL` is configured) or seamless local saving, callsign customization, and Global Top 10 / Local Ledger views.
 

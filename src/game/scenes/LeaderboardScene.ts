@@ -10,7 +10,7 @@ import { SceneTransitionManager } from '../managers/SceneTransitionManager';
 import { getAppServices } from '../managers/ServiceLocator';
 import { publishTelemetry } from '../../utils/telemetry';
 import { createPixelPanel, PixelButton } from '../ui/PixelPanel';
-import { pixelTextStyle } from '../ui/TextStyles';
+import { fitLabel, pixelTextStyle } from '../ui/TextStyles';
 
 export class LeaderboardScene extends Phaser.Scene {
   private filterHighWarmth = false;
@@ -171,20 +171,20 @@ export class LeaderboardScene extends Phaser.Scene {
 
       this.add.text(
         880,
-        y - 20,
+        y - 24,
         def.title,
         pixelTextStyle('hudTitle', {
           fontSize: '17px',
-          color: unlocked ? PALETTE_CSS.GOLD : '#7a8ca8',
+          color: unlocked ? PALETTE_CSS.GOLD : '#c1d6ec',
         }),
       );
       this.add.text(
         880,
-        y - 1,
+        y - 7,
         def.description,
         pixelTextStyle('hudBody', {
           fontSize: '14px',
-          color: unlocked ? PALETTE_CSS.CREAM : '#5e6f8c',
+          color: unlocked ? PALETTE_CSS.CREAM : '#aabed9',
           wordWrap: { width: 298 },
         }),
       );
@@ -333,7 +333,7 @@ export class LeaderboardScene extends Phaser.Scene {
         const label = this.add.text(x, y, value, pixelTextStyle('hudTitle', {
           color, fontSize: size + 'px',
         })).setOrigin(align, 0.5);
-        if (label.width > max) label.setScale(max / label.width);
+        fitLabel(label, max);
         this.listContainer.add(label);
       };
       cell(114, '#' + place, 48, medal, 20, 0.5);

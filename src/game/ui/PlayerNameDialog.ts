@@ -56,6 +56,7 @@ export function presentPlayerName(scene: Phaser.Scene): void {
       input.focus();
       return;
     }
+    if (!changing && matchMedia('(pointer: coarse)').matches) void enterLandscape();
     saveManager.selectPlayer(name.value);
     const profile = saveManager.getData();
     scene.registry.set(REGISTRY_KEYS.SAVE_DATA, profile);
@@ -72,4 +73,17 @@ export function presentPlayerName(scene: Phaser.Scene): void {
   dialog.showModal();
   input.focus({ preventScroll: true });
   input.select();
+}
+
+// Keep the keyboard upright for name entry. Unsupported browsers use CSS rotation.
+async function enterLandscape(): Promise<void> {
+  try {
+    if (document.fullscreenEnabled && !document.fullscreenElement) {
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    }
+    const orientation = screen.orientation as ScreenOrientation & { lock?(mode: 'landscape'): Promise<void> };
+    await orientation?.lock?.('landscape');
+  } catch {
+    // Embedded browsers can deny both requests.
+  }
 }

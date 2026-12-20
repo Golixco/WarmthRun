@@ -89,10 +89,30 @@ export class MainMenuScene extends Phaser.Scene {
     }
 
     new PixelButton({
-      scene: this, x: width / 2, y: 45, width: 350, height: 38,
+      scene: this, x: width / 2, y: 45, width: 350, height: 54,
       label: save.volunteerName + '   ·   Switch player', fontSize: '16px', audioManager,
       onClick: () => presentPlayerName(this),
     });
+
+    if (document.fullscreenEnabled) {
+      const label = () => document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+      const toggle = new PixelButton({
+        scene: this, x: width - 214, y: 45, width: 186, height: 54,
+        label: label(), audioManager,
+        onClick: () => {
+          const request = document.fullscreenElement
+            ? document.exitFullscreen()
+            : document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+          // Embedded browsers may advertise fullscreen but decline the request.
+          void request.catch(() => toggle.setVisible(false));
+        },
+      });
+      const update = () => toggle.setLabel(label());
+      document.addEventListener('fullscreenchange', update);
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        document.removeEventListener('fullscreenchange', update);
+      });
+    }
 
     // Title Card
     createPixelPanel(this, width / 2, 206, 760, 232, true, 0xffd166);
@@ -168,6 +188,7 @@ export class MainMenuScene extends Phaser.Scene {
         .setAlpha(unlocked ? 1 : 0.24);
     });
 
+    const touch = matchMedia('(pointer: coarse)').matches;
     // Primary Campaign Buttons
     if (hasContinue) {
       new PixelButton({
@@ -175,7 +196,7 @@ export class MainMenuScene extends Phaser.Scene {
         x: width / 2 - 148,
         y: 368,
         width: 274,
-        height: 48,
+        height: touch ? 68 : 48,
         label: save.activeCampaign ? 'Continue Active Run' : 'Continue Campaign',
         primary: true,
         fontSize: '17px',
@@ -196,7 +217,7 @@ export class MainMenuScene extends Phaser.Scene {
         x: width / 2 + 148,
         y: 368,
         width: 248,
-        height: 48,
+        height: touch ? 68 : 48,
         label: 'New Campaign',
         fontSize: '16px',
         audioManager,
@@ -208,7 +229,7 @@ export class MainMenuScene extends Phaser.Scene {
         x: width / 2,
         y: 368,
         width: 310,
-        height: 48,
+        height: touch ? 68 : 48,
         label: 'Start New Campaign',
         primary: true,
         fontSize: '18px',
@@ -252,12 +273,12 @@ export class MainMenuScene extends Phaser.Scene {
     rowBtns.forEach((btn, i) => {
       new PixelButton({
         scene: this,
-        x: width / 2 - 345 + i * 138,
-        y: 438,
-        width: 128,
-        height: 40,
+        x: width / 2 + (i - 2.5) * (touch ? 194 : 138),
+        y: touch ? 454 : 438,
+        width: touch ? 182 : 128,
+        height: touch ? 72 : 40,
         label: btn.label,
-        fontSize: '12.5px',
+        fontSize: touch ? '21px' : '12.5px',
         audioManager,
         onClick: btn.onClick,
       });
@@ -366,14 +387,14 @@ export class MainMenuScene extends Phaser.Scene {
         -318,
         -142,
         [
-          '- MOVE: WASD / Arrow Keys (or Virtual Joystick on Touch/[Pad]). Hold [Shift] to brisk walk.',
-          '- INTERACT & COLLECT: [E] / [Space] speaks with neighbours, drops supplies & lights braziers.',
-          '- SATCHEL & PANELS: Press [I] to open your Satchel (drink Chai for wind boost or drop items).',
-          '- OBJECTIVES & COMPASS: Press [O] to view briefing & click objectives; [Q] / [Tab] cycles target.',
-          '- WEATHER & ROUTES: Fog & gusts push back exposed lanes; look for South Footbridge detours!',
-          '- THE WARMTH RIPPLE: Every delivery illuminates dark homes, clears fog, warms music layers,',
-          '  earns Route Efficiency points, unlocks next missions, and earns Volunteer Honours!',
-          '- PAUSE & RESUME: Press [Esc] or [P] to mix audio, restart a mission, or save checkpoint.',
+          'Move with WASD, the arrow keys or the joystick.',
+          'Hold Shift or Run to sprint. The joystick rim also starts a sprint.',
+          'Press E or Space, or tap the action button to talk, collect or deliver.',
+          'Open Bag (I) to drink chai or drop supplies. Refill at the depot.',
+          'Choose Goals (O) to track a stop. Use Q or tap the route to cycle.',
+          'Light a brazier to start a timed Ember Relay for bonus points.',
+          'Use the South Footbridge when ice blocks the central crossing.',
+          'Pause with Esc, P or the pause button to save or restart.',
         ].join('\n'),
         pixelTextStyle('hudBody', {
           fontSize: '16px',

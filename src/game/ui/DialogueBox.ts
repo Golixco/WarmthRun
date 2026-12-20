@@ -63,13 +63,13 @@ export class DialogueBox extends Phaser.GameObjects.Container {
 
     this.bodyText = scene.add.text(
       -276,
-      -18,
+      -24,
       '',
       pixelTextStyle('hudBody', {
         fontSize: '18px',
         color: '#f4efe6',
-        wordWrap: { width: 600 },
-        lineSpacing: 4,
+        wordWrap: { width: 584 },
+        lineSpacing: 2,
       }),
     );
 
@@ -85,11 +85,11 @@ export class DialogueBox extends Phaser.GameObjects.Container {
 
     this.deliverBtn = new PixelButton({
       scene,
-      x: 205,
+      x: 194,
       y: 52,
-      width: 214,
+      width: 184,
       height: 36,
-      label: '[E] Deliver Warmth',
+      label: matchMedia('(pointer: coarse)').matches ? 'Deliver Warmth' : '[E] Deliver Warmth',
       primary: true,
       fontSize: '14px',
       audioManager,
@@ -129,6 +129,12 @@ export class DialogueBox extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
+  public get primaryLabel(): string {
+    if (!this.activePayload) return '';
+    if (this.activePayload.canDeliver) return 'Deliver';
+    return this.lineIndex < this.lines.length - 1 ? 'Next' : 'Close';
+  }
+
   public isOpen(): boolean {
     return this.visible;
   }
@@ -149,10 +155,10 @@ export class DialogueBox extends Phaser.GameObjects.Container {
         .map((r) => `${r.quantity}x ${SUPPLIES[r.type].shortName}`)
         .join('  +  ');
       if (payload.canDeliver) {
-        this.reqText.setText(`Ready to deliver: ${reqStr}`).setColor(PALETTE_CSS.MINT);
+        this.reqText.setText(`Ready  ${reqStr}`).setColor(PALETTE_CSS.MINT);
       } else {
         this.reqText
-          .setText(`Required: ${reqStr}   (${payload.missingSummary})`)
+          .setText(payload.missingSummary)
           .setColor(PALETTE_CSS.AMBER);
       }
       this.deliverBtn.setVisible(true);

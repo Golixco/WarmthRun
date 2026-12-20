@@ -53,17 +53,15 @@ export class NpcEntity extends Phaser.Physics.Arcade.Sprite {
         0,
         def.name,
         pixelTextStyle('worldTag', {
-          fontSize: '18px',
+          fontSize: matchMedia('(pointer: coarse)').matches ? '22px' : '16px',
           color: '#f4efe6',
-          stroke: '#060a14',
-          strokeThickness: 2,
           padding: { x: 2, y: 1 },
         }),
       )
       .setOrigin(0.5, 0.5);
 
     const badgeW = Math.ceil(this.nameTag.width + 14);
-    const badgeH = 22;
+    const badgeH = Math.max(22, this.nameTag.height + 2);
     this.nameBg = scene.add
       .rectangle(0, 0, badgeW, badgeH, 0x091022, 0.92)
       .setStrokeStyle(1, 0x455a82, 0.95);

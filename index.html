@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>WARMTH RUN: THE LAST MILE</title>
     <meta
       name="description"
@@ -15,27 +15,28 @@
       <div id="game-container" aria-label="Warmth Run: The Last Mile game canvas"></div>
       <div id="dom-toast-layer" aria-live="polite"></div>
     </main>
-    <aside id="portrait-pad" aria-label="Touch controls" hidden>
-      <section class="route-card">
-        <p id="route-stats"></p>
-        <h2 id="route-title"></h2>
-        <p id="route-detail"></p>
-      </section>
-      <section class="touch-deck">
+    <aside id="touch-hud" aria-label="Touch controls" hidden>
+      <div id="touch-mission">
+        <button id="touch-target" aria-label="Choose mission objective" aria-describedby="route-title route-stats"
+          aria-expanded="false" aria-controls="touch-objectives">
+          <span id="route-stats"></span>
+          <span class="bearing"><svg viewBox="0 0 24 24"><path d="m12 2 9 20-9-5-9 5Z"/></svg><b id="route-title"></b></span>
+          <b id="touch-mission-title"></b>
+        </button>
+        <div id="touch-objectives" role="group" aria-labelledby="touch-mission-title" inert></div>
+      </div>
+      <div class="shortcuts">
+        <button id="touch-goals"><svg viewBox="0 0 24 24"><path d="M3 5 9 3l6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg>Goals</button>
+        <button id="touch-bag"><svg viewBox="0 0 24 24"><path d="M5 21V10a7 7 0 0 1 14 0v11ZM5 13h14m-5 0v3M10 3V1h4v2"/></svg>Bag</button>
+        <button id="touch-pause"><svg viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="5"/></svg><span>Pause</span></button>
+      </div>
+      <div id="touch-stick" aria-label="Drag to walk, push to edge to sprint"><span></span></div>
+      <div id="touch-center">
         <p id="touch-hint"></p>
-        <div class="touch-row">
-          <div id="touch-stick" aria-label="Drag to walk"><span></span></div>
-          <div class="touch-buttons">
-            <button id="touch-act">Interact</button>
-            <button id="touch-run">Hold to run</button>
-          </div>
-        </div>
-        <div class="touch-buttons shortcuts">
-          <button id="touch-target">Next target</button>
-          <button id="touch-bag">Bag</button>
-          <button id="touch-pause">Pause</button>
-        </div>
-      </section>
+        <button id="touch-relay" hidden><small>EMBER RELAY</small><span></span></button>
+      </div>
+      <button id="touch-run"><svg viewBox="0 0 24 24"><path d="m5 17 7-6 7 6M5 10l7-6 7 6"/></svg>Run</button>
+      <button id="touch-act"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm-9 5 9 5 9-5M12 12v10M8 4l9 5v4"/></svg><span>Interact</span></button>
     </aside>
     <dialog id="player-dialog" aria-labelledby="player-title">
       <form id="player-form" novalidate>

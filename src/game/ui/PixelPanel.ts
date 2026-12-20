@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ASSET_KEYS } from '../managers/AssetManifest';
 import type { AudioManager } from '../managers/AudioManager';
-import { pixelTextStyle } from './TextStyles';
+import { fitLabel, pixelTextStyle } from './TextStyles';
 
 function drawNineSliceToCtx(
   ctx: CanvasRenderingContext2D,
@@ -124,6 +124,7 @@ export interface PixelButtonOptions {
 
 export class PixelButton extends Phaser.GameObjects.Container {
   private readonly bg: Phaser.GameObjects.Rectangle;
+  private readonly labelSize: number;
   private readonly textObj: Phaser.GameObjects.Text;
   private enabled = true;
 
@@ -158,7 +159,8 @@ export class PixelButton extends Phaser.GameObjects.Container {
       .setDisplayOrigin(Math.round(opts.width / 2), Math.round(opts.height / 2));
 
     const parsedSize = opts.fontSize ? Number.parseFloat(opts.fontSize) : 16;
-    const crispPx = Number.isFinite(parsedSize) ? `${Math.max(14, Math.round(parsedSize + 2))}px` : '17px';
+    const minSize = matchMedia('(pointer: coarse)').matches ? 21 : 14;
+    this.labelSize = Math.max(minSize, Math.round(parsedSize));
 
     this.textObj = opts.scene.add
       .text(
@@ -166,7 +168,7 @@ export class PixelButton extends Phaser.GameObjects.Container {
         0,
         opts.label,
         pixelTextStyle('button', {
-          fontSize: crispPx,
+          fontSize: this.labelSize + 'px',
           color: opts.primary ? '#fff7e0' : '#eef4ff',
         }),
       )
@@ -174,20 +176,17 @@ export class PixelButton extends Phaser.GameObjects.Container {
 
     this.add([shadow, this.bg, highlightLip, borderImg, this.textObj]);
     this.setSize(opts.width, opts.height);
+    fitLabel(this.textObj, opts.width - 10);
     this.setInteractive({ useHandCursor: true });
 
     this.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OVER, () => {
       if (!this.enabled) return;
       this.bg.setFillStyle(fillHover, 1);
       opts.audioManager?.playSfx(ASSET_KEYS.SFX_UI_HOVER, 0.35);
-      opts.scene.tweens.killTweensOf(this);
-      opts.scene.tweens.add({ targets: this, scale: 1.02, duration: 85, ease: 'Quad.easeOut' });
     });
 
     this.on(Phaser.Input.Events.GAMEOBJECT_POINTER_OUT, () => {
       this.bg.setFillStyle(fillBase, 0.97);
-      opts.scene.tweens.killTweensOf(this);
-      opts.scene.tweens.add({ targets: this, scale: 1.0, duration: 85, ease: 'Quad.easeOut' });
     });
 
     this.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => {
@@ -210,6 +209,9 @@ export class PixelButton extends Phaser.GameObjects.Container {
   }
 
   public setLabel(text: string): void {
+    if (text === this.textObj.text) return;
+    if (this.textObj.style.fontSize !== this.labelSize + 'px') this.textObj.setFontSize(this.labelSize);
     this.textObj.setText(text);
+    fitLabel(this.textObj, this.width - 10);
   }
 }

@@ -82,5 +82,5 @@ export const PALETTE_CSS = {
   CREAM: '#fff2bd',
   MINT: '#66d9a3',
   CORAL: '#ff7b6b',
-  MUTED: '#9eb3cc',
+  MUTED: '#bfd1e7',
 } as const;

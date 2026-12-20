@@ -21,8 +21,9 @@ export const gameConfig: Phaser.Types.Core.GameConfig = {
   version: '1.0.0',
   pixelArt: true,
   scale: {
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
+    // CSS sizes the display independently of the fixed 1280 x 720 game grid.
+    mode: Phaser.Scale.NONE,
+    autoCenter: Phaser.Scale.NO_CENTER,
     autoRound: true,
     width: GAME_WIDTH,
     height: GAME_HEIGHT,

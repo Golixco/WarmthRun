@@ -24,7 +24,6 @@ export const ASSET_KEYS = {
   FONT_MINI: 'KenneyMini',
   FONT_PIXEL: 'KenneyPixel',
   FONT_SQUARE: 'KenneySquare',
-  FONT_UI: 'Jersey15',
   FONT_DISPLAY: 'Jersey20',
 
   MUSIC_WIND_AMBIENT: 'oga_wind_ambient',
@@ -72,7 +71,6 @@ export function queueGameAssets(load: Phaser.Loader.LoaderPlugin): void {
   load.font(ASSET_KEYS.FONT_MINI, 'assets/fonts/kenpixel_mini.ttf', 'truetype');
   load.font(ASSET_KEYS.FONT_PIXEL, 'assets/fonts/kenpixel.ttf', 'truetype');
   load.font(ASSET_KEYS.FONT_SQUARE, 'assets/fonts/kenpixel_square.ttf', 'truetype');
-  load.font(ASSET_KEYS.FONT_UI, 'assets/fonts/Jersey15-Regular.ttf', 'truetype');
   load.font(ASSET_KEYS.FONT_DISPLAY, 'assets/fonts/Jersey20-Regular.ttf', 'truetype');
 
   // Tileset & 9-Layer Tiled Map

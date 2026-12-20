@@ -1,76 +1,30 @@
 import Phaser from 'phaser';
-import { DISTRICTS, DISTRICT_ORDER } from '../data/districts';
+import { DISTRICTS } from '../data/districts';
 import { SUPPLY_LIST } from '../data/supplies';
 import type {
   AchievementDefinition,
   DistrictDefinition,
-  DistrictId,
   SupplyType,
 } from '../types';
 import { GAME_EVENTS, PALETTE_CSS, SCENE_KEYS } from '../../utils/constants';
-import { formatClock } from '../../utils/math';
 import { ASSET_KEYS } from '../managers/AssetManifest';
 import type { InventoryManager } from '../managers/InventoryManager';
 import { getAppServices } from '../managers/ServiceLocator';
-import { CompassIndicator } from '../ui/CompassIndicator';
+import { DesktopHud } from '../ui/DesktopHud';
 import { DepotModal } from '../ui/DepotModal';
 import { DialogueBox, type DialoguePayload } from '../ui/DialogueBox';
 import { MobileControls } from '../ui/MobileControls';
-import { PortraitControls } from '../ui/PortraitControls';
+import { Minimap } from '../ui/Minimap';
+import { TouchHud } from '../ui/TouchHud';
 import { createPixelPanel, PixelButton } from '../ui/PixelPanel';
 import { pixelTextStyle } from '../ui/TextStyles';
 import type { GameplayScene, HudSnapshot } from './GameplayScene';
-
-interface ChecklistRowUi {
-  active: Phaser.GameObjects.Rectangle;
-  bullet: Phaser.GameObjects.Graphics;
-  label: Phaser.GameObjects.Text;
-}
 
 export class HUDScene extends Phaser.Scene {
   private gameplay!: GameplayScene;
   private latestSnapshot: HudSnapshot | null = null;
 
-  private warmthFill!: Phaser.GameObjects.Rectangle;
-  private warmthHighlight!: Phaser.GameObjects.Rectangle;
-  private warmthPctText!: Phaser.GameObjects.Text;
-  private districtPips: Record<DistrictId, Phaser.GameObjects.Rectangle> = {} as Record<
-    DistrictId,
-    Phaser.GameObjects.Rectangle
-  >;
-  private staminaFill!: Phaser.GameObjects.Rectangle;
-  private chaiBadge!: Phaser.GameObjects.Text;
-  private weatherText!: Phaser.GameObjects.Text;
-
-  private clockText!: Phaser.GameObjects.Text;
-  private scoreText!: Phaser.GameObjects.Text;
-  private scoreCoin!: Phaser.GameObjects.Graphics;
-  private deliveryText!: Phaser.GameObjects.Text;
-  private lastRenderedScore = -1;
-  private lastChecklistSig = '';
-  private lastWarmthPct = -1;
-  private lastChaiText = '';
-  private lastWeatherText = '';
-  private lastClockText = '';
-  private lastClockColor = '';
-  private lastDeliveryText = '';
-  private lastWeightText = '';
-  private lastWeightColor = '';
   private lastPrompt = '';
-  private lastDistrictState: Record<string, number> = {};
-  private lastStaminaKey = '';
-  private lastSatchelCounts: Record<string, number> = {};
-  private muteBtn!: PixelButton;
-  private padBtn!: PixelButton;
-
-  private checklistTitle!: Phaser.GameObjects.Text;
-  private checklistRows: ChecklistRowUi[] = [];
-
-  private satchelCountTexts: Record<string, Phaser.GameObjects.Text> = {};
-  private weightText!: Phaser.GameObjects.Text;
-  private compass!: CompassIndicator;
-  private bottomHudObjects: Phaser.GameObjects.Components.Visible[] = [];
-
   private promptPill!: Phaser.GameObjects.Container;
   private promptText!: Phaser.GameObjects.Text;
   private districtBanner!: Phaser.GameObjects.Container;
@@ -86,7 +40,10 @@ export class HUDScene extends Phaser.Scene {
   private objectivesDrawer!: Phaser.GameObjects.Container;
   private objectivesListContainer!: Phaser.GameObjects.Container;
   private mobileControls!: MobileControls;
-  private portrait!: PortraitControls;
+  private desktopHud!: DesktopHud;
+  private goalsHint!: Phaser.GameObjects.Text;
+  private minimap!: Minimap;
+  private touchHud!: TouchHud;
 
   constructor() {
     super(SCENE_KEYS.HUD);
@@ -96,20 +53,7 @@ export class HUDScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const { audioManager } = getAppServices();
     this.gameplay = this.scene.get<GameplayScene>(SCENE_KEYS.GAMEPLAY);
-    this.lastRenderedScore = -1;
-    this.lastChecklistSig = '';
-    this.lastWarmthPct = -1;
-    this.lastChaiText = '';
-    this.lastWeatherText = '';
-    this.lastClockText = '';
-    this.lastClockColor = '';
-    this.lastDeliveryText = '';
-    this.lastWeightText = '';
-    this.lastWeightColor = '';
     this.lastPrompt = '';
-    this.lastDistrictState = {};
-    this.lastStaminaKey = '';
-    this.lastSatchelCounts = {};
 
     // Lightweight zero-FBO winter vignette behind all HUD panels
     this.add
@@ -117,278 +61,10 @@ export class HUDScene extends Phaser.Scene {
       .setDisplaySize(width, height)
       .setDepth(-5);
 
-    // 1. Top-Left: Community Warmth Meter, District Pips, Pace & Weather
-    createPixelPanel(this, 184, 72, 344, 122, false, 0x8ec4db);
-    this.add.sprite(38, 32, ASSET_KEYS.UI_ICONS, 4).setScale(1);
-    this.add.text(
-      58,
-      19,
-      'COMMUNITY WARMTH',
-      pixelTextStyle('hudTitle', {
-        fontSize: '20px',
-        color: PALETTE_CSS.GOLD,
-      }),
-    );
-    this.warmthPctText = this.add
-      .text(
-        338,
-        18,
-        '0%',
-        pixelTextStyle('hudValue', {
-          fontSize: '20px',
-          color: PALETTE_CSS.CREAM,
-        }),
-      )
-      .setOrigin(1, 0);
+    const initial = this.gameplay.getHudSnapshot();
+    this.desktopHud = new DesktopHud(this, this.gameplay, initial);
 
-    this.add.rectangle(198, 46, 276, 12, 0x070c18).setStrokeStyle(1, 0x4b5c80);
-    this.warmthFill = this.add.rectangle(61, 46, 2, 8, 0xe68a2e).setOrigin(0, 0.5);
-    this.warmthHighlight = this.add.rectangle(61, 43, 2, 3, 0xffd166).setOrigin(0, 0.5);
-
-    DISTRICT_ORDER.forEach((id, idx) => {
-      const px = 62 + idx * 96;
-      const pip = this.add.rectangle(px, 66, 10, 10, 0x1e2c4d).setStrokeStyle(1, 0x8ec4db);
-      this.districtPips[id] = pip;
-      this.add
-        .text(
-          px + 10,
-          66,
-          DISTRICTS[id].name,
-          pixelTextStyle('hudBody', {
-            fontSize: '16px',
-            color: '#d4e0f0',
-          }),
-        )
-        .setOrigin(0, 0.5);
-    });
-
-    this.add.text(
-      28,
-      76,
-      'PACE',
-      pixelTextStyle('hudBody', {
-        fontSize: '15px',
-        color: PALETTE_CSS.FROST_BLUE,
-      }),
-    );
-    this.add.rectangle(128, 85, 128, 8, 0x070c18).setStrokeStyle(1, 0x3b6e82);
-    this.staminaFill = this.add.rectangle(65, 85, 124, 4, 0x76c7ea).setOrigin(0, 0.5);
-    this.chaiBadge = this.add
-      .text(
-        200,
-        85,
-        '',
-        pixelTextStyle('hudBody', {
-          fontSize: '14px',
-          color: PALETTE_CSS.AMBER,
-        }),
-      )
-      .setOrigin(0, 0.5);
-
-    this.add.sprite(34, 107, ASSET_KEYS.UI_ICONS, 22).setScale(0.5);
-    this.weatherText = this.add
-      .text(
-        48,
-        107,
-        'Weather: Clear Winter Night',
-        pixelTextStyle('hudBody', {
-          fontSize: '17px',
-          color: PALETTE_CSS.FROST_BLUE,
-        }),
-      )
-      .setOrigin(0, 0.5);
-
-    // 2. Upper-Left Rail: Active Mission Objectives Checklist Card
-    createPixelPanel(this, 184, 214, 344, 134, false, 0xe6b45c);
-    this.checklistTitle = this.add.text(
-      28,
-      157,
-      'MISSION OBJECTIVES',
-      pixelTextStyle('hudTitle', {
-        fontSize: '20px',
-        color: PALETTE_CSS.GOLD,
-      }),
-    );
-    this.add
-      .text(
-        338,
-        158,
-        '[Q] Target',
-        pixelTextStyle('hudBody', {
-          fontSize: '14px',
-          color: PALETTE_CSS.FROST_BLUE,
-        }),
-      )
-      .setOrigin(1, 0)
-      .setInteractive({ useHandCursor: true })
-      .on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => this.gameplay.cycleTrackedMission());
-
-    this.checklistRows = [];
-    for (let i = 0; i < 4; i++) {
-      const ry = 188 + i * 22;
-      const active = this.add.rectangle(184, ry, 324, 21, 0x68422a, 0.5).setVisible(false);
-      const bullet = this.add.graphics();
-      const label = this.add
-        .text(
-          44,
-          ry,
-          '',
-          pixelTextStyle('hudBody', {
-            fontSize: '17px',
-            color: '#e8effa',
-          }),
-        )
-        .setOrigin(0, 0.5);
-      label.setInteractive({ useHandCursor: true }).on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => {
-        const entry = this.latestSnapshot?.objectives[i];
-        if (entry && !entry.completed && !this.isAnyModalOpen()) {
-          this.gameplay.setTrackedObjectiveId(entry.def.id);
-        }
-      });
-      this.checklistRows.push({ active, bullet, label });
-    }
-
-    // 3. Top-Right: Clock, Score, Deliveries, Bag/Obj Drawers, Pad Toggle, Mute, Pause
-    createPixelPanel(this, width - 190, 58, 356, 98, false, 0x8ec4db);
-    this.add.sprite(width - 342, 34, ASSET_KEYS.UI_ICONS, 5).setScale(1);
-    this.clockText = this.add.text(
-      width - 318,
-      15,
-      '03:00',
-      pixelTextStyle('hudValue', {
-        fontSize: '26px',
-        color: PALETTE_CSS.CREAM,
-      }),
-    );
-    this.deliveryText = this.add.text(
-      width - 318,
-      46,
-      'Core: 0/2 · Opt: 0/2',
-      pixelTextStyle('hudBody', {
-        fontSize: '17px',
-        color: PALETTE_CSS.FROST_BLUE,
-      }),
-    );
-    this.scoreCoin = this.add.graphics();
-    this.scoreText = this.add
-      .text(
-        width - 28,
-        19,
-        '0 pts',
-        pixelTextStyle('hudValue', {
-          fontSize: '21px',
-          color: PALETTE_CSS.GOLD,
-        }),
-      )
-      .setOrigin(1, 0);
-
-    new PixelButton({
-      scene: this,
-      x: width - 322,
-      y: 84,
-      width: 66,
-      height: 26,
-      label: '[I] Bag',
-      fontSize: '13px',
-      audioManager,
-      onClick: () => this.toggleInventoryDrawer(),
-    });
-    new PixelButton({
-      scene: this,
-      x: width - 250,
-      y: 84,
-      width: 68,
-      height: 26,
-      label: '[O] Goals',
-      fontSize: '13px',
-      audioManager,
-      onClick: () => this.toggleObjectivesDrawer(),
-    });
-    this.padBtn = new PixelButton({
-      scene: this,
-      x: width - 182,
-      y: 84,
-      width: 56,
-      height: 26,
-      label: 'Pad',
-      fontSize: '13px',
-      audioManager,
-      onClick: () => {
-        this.mobileControls.setEnabledVisible(!this.mobileControls.isEnabledVisible());
-        this.padBtn.setLabel(this.mobileControls.isEnabledVisible() ? 'Pad:ON' : 'Pad');
-        this.refreshDrawerState();
-      },
-    });
-    this.muteBtn = new PixelButton({
-      scene: this,
-      x: width - 116,
-      y: 84,
-      width: 58,
-      height: 26,
-      label: audioManager.getSettings().muted ? 'Mute' : 'Snd',
-      fontSize: '13px',
-      audioManager,
-      onClick: () => {
-        const muted = audioManager.toggleMute();
-        this.muteBtn.setLabel(muted ? 'Mute' : 'Snd');
-      },
-    });
-    new PixelButton({
-      scene: this,
-      x: width - 52,
-      y: 84,
-      width: 52,
-      height: 26,
-      label: '||',
-      fontSize: '14px',
-      audioManager,
-      onClick: () => this.gameplay.openPauseMenu(),
-    });
-
-    // 4. Bottom-Center: Compact Compass + 5-Supply Satchel Belt
-    const beltPanel = createPixelPanel(this, width / 2, height - 38, 464, 58, false, 0xe6b45c);
-    this.compass = new CompassIndicator(this, width / 2, height - 94);
-
-    this.weightText = this.add
-      .text(
-        width / 2 + 214,
-        height - 38,
-        '0/6',
-        pixelTextStyle('hudValue', {
-          fontSize: '18px',
-          color: PALETTE_CSS.CREAM,
-        }),
-      )
-      .setOrigin(1, 0.5);
-
-    this.bottomHudObjects = [beltPanel, this.compass, this.weightText];
-
-    SUPPLY_LIST.forEach((item, idx) => {
-      const sx = width / 2 - 186 + idx * 72;
-      const sy = height - 38;
-      const slot = this.add.rectangle(sx + 10, sy, 64, 38, 0x1b2745, 0.86)
-        .setStrokeStyle(1, 0x354e6e);
-      const icon = this.add
-        .sprite(sx, sy, ASSET_KEYS.UI_ICONS, item.iconFrame)
-        .setScale(1)
-        .setInteractive({ useHandCursor: true });
-      icon.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => this.toggleInventoryDrawer());
-      const txt = this.add
-        .text(
-          sx + 19,
-          sy,
-          '0',
-          pixelTextStyle('hudValue', {
-            fontSize: '19px',
-            color: '#f4efe6',
-          }),
-        )
-        .setOrigin(0, 0.5);
-      this.satchelCountTexts[item.id] = txt;
-      this.bottomHudObjects.push(slot, icon, txt);
-    });
-
-    // 5. Top-Center District Arrival Banner & Achievement Toast
+    // Top-Center District Arrival Banner & Achievement Toast
     this.districtBanner = this.add.container(width / 2, 54).setAlpha(0);
     this.districtBanner.add(createPixelPanel(this, 0, 0, 350, 58, true, 0xffd166));
     this.districtTitle = this.add
@@ -415,8 +91,8 @@ export class HUDScene extends Phaser.Scene {
       .setOrigin(0.5);
     this.districtBanner.add([this.districtTitle, this.districtSub]);
 
-    // 6. Floating Interaction Prompt & Event Toast
-    this.promptPill = this.add.container(width / 2, height - 134).setVisible(false);
+    // Floating Interaction Prompt & Event Toast
+    this.promptPill = this.add.container(width / 2, height - 48).setVisible(false);
     const pillFrame = createPixelPanel(this, 0, 0, 416, 36, false, 0xffd166);
     this.promptText = this.add
       .text(
@@ -449,13 +125,13 @@ export class HUDScene extends Phaser.Scene {
       .setAlpha(0)
       .setDepth(35);
 
-    // 7. Modals & Drawers
+    // Modals & Drawers
     this.dialogueBox = new DialogueBox(this, audioManager);
     this.depotModal = new DepotModal(this, audioManager);
     this.buildInventoryDrawer(width, height);
     this.buildObjectivesDrawer(width, height);
 
-    // 8. Responsive Virtual Mobile Controls
+    // Responsive Virtual Mobile Controls
     this.mobileControls = new MobileControls({
       scene: this,
       width,
@@ -463,23 +139,26 @@ export class HUDScene extends Phaser.Scene {
       onInteract: () => this.gameplay.triggerInteract(),
       onPause: () => this.gameplay.openPauseMenu(),
     });
-    this.portrait = new PortraitControls(this, {
+    this.minimap = new Minimap(this, this.gameplay.getMinimapLayers());
+    this.touchHud = new TouchHud(this, initial, {
       interact: () => this.gameplay.triggerInteract(),
       pause: () => {
         if (this.isAnyModalOpen()) this.gameplay.events.emit(GAME_EVENTS.DIALOGUE_CLOSE);
         else this.gameplay.openPauseMenu();
       },
-      cycle: () => this.gameplay.cycleTrackedMission(),
+      track: id => this.gameplay.setTrackedObjectiveId(id),
+      goals: () => this.toggleObjectivesDrawer(),
+      relay: () => this.trackRelay(),
       bag: () => this.toggleInventoryDrawer(),
       layout: () => this.refreshDrawerState(),
     });
-    this.padBtn.setLabel(this.mobileControls.isEnabledVisible() ? 'Pad:ON' : 'Pad');
     this.latestSnapshot = null;
     this.refreshDrawerState();
 
     // Sync events from GameplayScene
     const onStateSync = (snap: HudSnapshot) => this.applySnapshot(snap);
     const onPromptUpdate = (label: string) => {
+      if (this.touchHud.active) return;
       const anyModal = this.isAnyModalOpen();
       this.promptPill.setVisible(!anyModal && Boolean(label));
       if (label !== this.lastPrompt) {
@@ -553,7 +232,10 @@ export class HUDScene extends Phaser.Scene {
       onClose: () => void;
     }) => {
       this.closeDrawers();
-      this.depotModal.open(cfg.inventory, cfg.onChanged, () => {
+      const snap = this.gameplay.getHudSnapshot();
+      const delivery = snap.trackedObjective?.requirements ? snap.trackedObjective :
+        snap.objectives.find(entry => !entry.completed && entry.def.requirements)?.def;
+      this.depotModal.open(cfg.inventory, delivery, cfg.onChanged, () => {
         cfg.onClose();
         this.refreshDrawerState();
       });
@@ -586,14 +268,13 @@ export class HUDScene extends Phaser.Scene {
       this.gameplay.events.off(GAME_EVENTS.OBJECTIVES_TOGGLE, onToggleObj);
     });
 
-    const initial = this.gameplay.getHudSnapshot();
     this.applySnapshot(initial);
     onDistrictChanged(DISTRICTS[initial.currentDistrict]);
   }
 
   public update(): void {
     if (!this.gameplay || !this.mobileControls) return;
-    const state = this.portrait.active ? this.portrait.getState() : this.mobileControls.getState();
+    const state = this.touchHud.active ? this.touchHud.getState() : this.mobileControls.getState();
     this.gameplay.setVirtualInput(state.moveX, state.moveY, state.sprint);
   }
 
@@ -606,7 +287,7 @@ export class HUDScene extends Phaser.Scene {
       .text(
         0,
         -172,
-        'VOLUNTEER SATCHEL [I]',
+        'VOLUNTEER SATCHEL',
         pixelTextStyle('heading', {
           fontSize: '20px',
           color: PALETTE_CSS.GOLD,
@@ -633,7 +314,7 @@ export class HUDScene extends Phaser.Scene {
       y: 168,
       width: 170,
       height: 36,
-      label: 'Close [I]',
+      label: 'Close',
       primary: true,
       audioManager,
       onClick: () => this.closeDrawers(),
@@ -658,18 +339,18 @@ export class HUDScene extends Phaser.Scene {
       .text(
         0,
         -176,
-        'MISSION OBJECTIVES [O]',
+        'MISSION OBJECTIVES',
         pixelTextStyle('heading', {
           fontSize: '20px',
           color: PALETTE_CSS.GOLD,
         }),
       )
       .setOrigin(0.5);
-    const hint = this.add
+    this.goalsHint = this.add
       .text(
         0,
         -148,
-        'Click Track on any active objective to aim your Compass toward it.',
+        'Choose Track to show a route to your next stop.',
         pixelTextStyle('hudBody', {
           fontSize: '15px',
           color: PALETTE_CSS.FROST_BLUE,
@@ -685,13 +366,13 @@ export class HUDScene extends Phaser.Scene {
       y: 172,
       width: 170,
       height: 36,
-      label: 'Close [O]',
+      label: 'Close',
       primary: true,
       audioManager,
       onClick: () => this.closeDrawers(),
     });
 
-    this.objectivesDrawer.add([dim, panel, title, hint, this.objectivesListContainer, closeBtn]);
+    this.objectivesDrawer.add([dim, panel, title, this.goalsHint, this.objectivesListContainer, closeBtn]);
   }
 
   private toggleInventoryDrawer(): void {
@@ -708,8 +389,8 @@ export class HUDScene extends Phaser.Scene {
     const next = !this.objectivesDrawer.visible;
     this.inventoryDrawer.setVisible(false);
     this.objectivesDrawer.setVisible(next);
-    this.refreshDrawerState();
     if (next) this.refreshObjectivesRows();
+    this.refreshDrawerState();
   }
 
   private closeDrawers(): void {
@@ -727,15 +408,43 @@ export class HUDScene extends Phaser.Scene {
     );
   }
 
+  private trackRelay(): void {
+    const id = this.latestSnapshot?.relay.target;
+    if (id && !this.isAnyModalOpen()) this.gameplay.setTrackedObjectiveId(id);
+  }
+
   private refreshDrawerState(): void {
     const anyOpen = this.isAnyModalOpen();
     this.gameplay.setModalOpen(anyOpen);
-    this.padBtn.setVisible(!this.portrait.active);
-    this.mobileControls.setTemporarilyHidden(anyOpen || this.portrait.active);
-    this.bottomHudObjects.forEach((obj) => obj.setVisible(!anyOpen));
-    this.compass.setVisible(!anyOpen && Boolean(this.latestSnapshot?.trackedObjective));
-    if (this.latestSnapshot) this.portrait.render(this.latestSnapshot, anyOpen);
-    if (anyOpen) this.promptPill.setVisible(false);
+    const touch = this.touchHud.active;
+    this.minimap.setLayout(anyOpen, this.mobileControls.isEnabledVisible() && !touch);
+    this.desktopHud.setVisible(!touch && !anyOpen);
+    this.inventoryDrawer.setScale(touch ? 1.53 : 1);
+    this.objectivesDrawer.setScale(touch ? 1.5 : 1);
+    this.depotModal.setScale(touch ? 1.38 : 1);
+    this.dialogueBox.setScale(touch ? 1.25 : 1).setY(touch ? 440 : 602);
+    this.districtBanner.setY(touch ? 155 : 54);
+    if (touch) {
+      for (const panel of [this.inventoryDrawer, this.objectivesDrawer, this.depotModal, this.dialogueBox]) {
+        if (panel.visible) this.sharpenPanel(panel);
+      }
+    }
+    this.toastText.setY(touch ? 225 : 116).setScale(touch ? 1.28 : 1);
+    this.mobileControls.setTemporarilyHidden(anyOpen || this.touchHud.active);
+    if (this.latestSnapshot) this.touchHud.render(this.latestSnapshot, anyOpen, this.dialogueBox.primaryLabel);
+    if (anyOpen || touch) this.promptPill.setVisible(false);
+  }
+
+  // Fractional enlargement with nearest filtering makes some stems twice as thick.
+  // Only allocate larger text textures when a touch panel is actually opened.
+  private sharpenPanel(panel: Phaser.GameObjects.Container): void {
+    for (const child of panel.list) {
+      if (child instanceof Phaser.GameObjects.Container) this.sharpenPanel(child);
+      if (child instanceof Phaser.GameObjects.Text && child.style.resolution === 1) {
+        child.setResolution(2);
+        child.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+      }
+    }
   }
 
   private refreshInventoryRows(): void {
@@ -758,7 +467,7 @@ export class HUDScene extends Phaser.Scene {
           y - 10,
           `${item.name} (Wt ${item.weight})`,
           pixelTextStyle('hudTitle', {
-            fontSize: '17px',
+            fontSize: '20px',
             color: '#f4efe6',
           }),
         )
@@ -769,7 +478,7 @@ export class HUDScene extends Phaser.Scene {
           y + 10,
           `Carried: ${qty}`,
           pixelTextStyle('hudBody', {
-            fontSize: '14px',
+            fontSize: '16px',
             color: qty > 0 ? PALETTE_CSS.GOLD : PALETTE_CSS.MUTED,
           }),
         )
@@ -780,10 +489,10 @@ export class HUDScene extends Phaser.Scene {
       if (item.id === 'chai' && qty > 0) {
         const sipBtn = new PixelButton({
           scene: this,
-          x: 118,
+          x: 110,
           y,
-          width: 96,
-          height: 28,
+          width: 92,
+          height: 40,
           label: 'Sip Chai',
           primary: true,
           fontSize: '13px',
@@ -802,8 +511,8 @@ export class HUDScene extends Phaser.Scene {
           scene: this,
           x: 208,
           y,
-          width: 68,
-          height: 28,
+          width: 78,
+          height: 40,
           label: 'Drop 1',
           fontSize: '13px',
           audioManager,
@@ -816,6 +525,7 @@ export class HUDScene extends Phaser.Scene {
         this.inventoryRowsContainer.add(dropBtn);
       }
     });
+    if (this.touchHud.active) this.sharpenPanel(this.inventoryRowsContainer);
   }
 
   private refreshObjectivesRows(): void {
@@ -823,6 +533,8 @@ export class HUDScene extends Phaser.Scene {
     const snap = this.latestSnapshot ?? this.gameplay.getHudSnapshot();
     const { audioManager } = getAppServices();
 
+    this.goalsHint.setText(snap.relay.target ? 'Ember relay  /  ' + snap.relay.label :
+      snap.relay.won ? snap.relay.label : 'Choose Track to show a route to your next stop.');
     snap.objectives.forEach((entry, idx) => {
       const y = -94 + idx * 66;
       const o = entry.def;
@@ -836,7 +548,7 @@ export class HUDScene extends Phaser.Scene {
         .text(
           -264,
           y - 14,
-          `${statusTag} ${o.title}`,
+          `${statusTag} ${o.title.replace(' (Optional)', '')}`,
           pixelTextStyle('hudTitle', {
             fontSize: '16px',
             color: done ? PALETTE_CSS.MINT : PALETTE_CSS.GOLD,
@@ -864,7 +576,7 @@ export class HUDScene extends Phaser.Scene {
           x: 222,
           y,
           width: 84,
-          height: 28,
+          height: 40,
           label: snap.trackedObjective?.id === o.id ? 'Tracking' : 'Track',
           primary: snap.trackedObjective?.id !== o.id,
           fontSize: '13px',
@@ -879,160 +591,19 @@ export class HUDScene extends Phaser.Scene {
     });
   }
 
-  private drawBulletMarker(
-    g: Phaser.GameObjects.Graphics,
-    cx: number,
-    cy: number,
-    done: boolean,
-    optional: boolean,
-  ): void {
-    g.clear();
-    if (done) {
-      g.fillStyle(0x66d9a3, 1);
-      g.fillCircle(cx, cy, 4);
-      g.lineStyle(1.5, 0x091022, 1);
-      g.beginPath();
-      g.moveTo(cx - 2.5, cy);
-      g.lineTo(cx - 0.5, cy + 2);
-      g.lineTo(cx + 2.8, cy - 2);
-      g.strokePath();
-    } else if (optional) {
-      g.lineStyle(1.5, 0x8ec4db, 0.95);
-      g.strokeCircle(cx, cy, 4);
-    } else {
-      g.fillStyle(0xffd166, 1);
-      g.fillCircle(cx, cy, 3.5);
-      g.lineStyle(1, 0xfff2bd, 0.85);
-      g.strokeCircle(cx, cy, 4.5);
-    }
+  public isPadEnabled(): boolean {
+    return this.mobileControls.isEnabledVisible();
+  }
+
+  public togglePad(): void {
+    this.mobileControls.setEnabledVisible(!this.isPadEnabled());
+    this.refreshDrawerState();
   }
 
   private applySnapshot(snap: HudSnapshot): void {
     this.latestSnapshot = snap;
-    this.portrait.render(snap, this.isAnyModalOpen());
-    if (snap.warmthPercent !== this.lastWarmthPct) {
-      this.lastWarmthPct = snap.warmthPercent;
-      this.warmthPctText.setText(`${snap.warmthPercent}%`);
-      const fillW = Math.max(2, Math.round((274 * snap.warmthPercent) / 100));
-      this.warmthFill.width = fillW;
-      this.warmthHighlight.width = fillW;
-    }
-
-    for (const id of DISTRICT_ORDER) {
-      const pct = snap.districtWarmth[id] ?? 0;
-      const tier = pct >= 100 ? 2 : pct > 0 ? 1 : 0;
-      if (this.lastDistrictState[id] !== tier) {
-        this.lastDistrictState[id] = tier;
-        const color = tier === 2 ? 0xffd166 : tier === 1 ? 0xe68a2e : 0x1e2c4d;
-        this.districtPips[id].setFillStyle(color, 1);
-        this.districtPips[id].setStrokeStyle(1, tier === 2 ? 0xfff2bd : 0x8ec4db);
-      }
-    }
-
-    const staminaW = Math.max(2, Math.round((124 * snap.stamina) / 100));
-    const hasChai = snap.chaiBoostSec > 0;
-    const staminaKey = `${staminaW}:${hasChai ? 1 : 0}`;
-    if (staminaKey !== this.lastStaminaKey) {
-      this.lastStaminaKey = staminaKey;
-      this.staminaFill.width = staminaW;
-      this.staminaFill.setFillStyle(hasChai ? 0xffb74d : 0x76c7ea, 1);
-    }
-
-    const chaiStr = hasChai ? `CHAI +${snap.chaiBoostSec}s` : '';
-    if (chaiStr !== this.lastChaiText) {
-      this.lastChaiText = chaiStr;
-      this.chaiBadge.setText(chaiStr);
-    }
-
-    const weatherStr = `Weather: ${snap.weatherLabel}`;
-    if (weatherStr !== this.lastWeatherText) {
-      this.lastWeatherText = weatherStr;
-      this.weatherText.setText(weatherStr);
-    }
-
-    const clockStr = formatClock(snap.remainingSec);
-    const clockCol = snap.remainingSec <= 30 ? '#ff5f56' : PALETTE_CSS.CREAM;
-    if (clockStr !== this.lastClockText) {
-      this.lastClockText = clockStr;
-      this.clockText.setText(clockStr);
-    }
-    if (clockCol !== this.lastClockColor) {
-      this.lastClockColor = clockCol;
-      this.clockText.setColor(clockCol);
-    }
-
-    if (snap.score !== this.lastRenderedScore) {
-      this.lastRenderedScore = snap.score;
-      this.scoreText.setText(`${snap.score} pts`);
-      const coinX = Math.round(this.scoreText.x - this.scoreText.width - 12);
-      const coinY = 30;
-      this.scoreCoin.clear();
-      this.scoreCoin.fillStyle(0xe68a2e, 1);
-      this.scoreCoin.fillCircle(coinX, coinY, 6);
-      this.scoreCoin.fillStyle(0xffd166, 1);
-      this.scoreCoin.fillCircle(coinX, coinY - 0.5, 4.5);
-      this.scoreCoin.fillStyle(0xfff2bd, 1);
-      this.scoreCoin.fillRect(coinX - 1, coinY - 2, 2, 4);
-    }
-
-    const deliveryStr = `Required  ${snap.requiredCompleted}/${snap.totalRequired}    ·    Optional  ${snap.optionalCompleted}/${snap.totalOptional}`;
-    if (deliveryStr !== this.lastDeliveryText) {
-      this.lastDeliveryText = deliveryStr;
-      this.deliveryText.setText(deliveryStr);
-    }
-
-    const checklistSig = `${snap.missionId}:${snap.trackedObjective?.id}:${snap.objectives.map((e) => (e.completed ? '1' : '0')).join('')}`;
-    if (checklistSig !== this.lastChecklistSig) {
-      this.lastChecklistSig = checklistSig;
-      this.checklistTitle.setText(`M${snap.missionNumber}: ${snap.missionTitle.toUpperCase()}`);
-      this.checklistRows.forEach((row, idx) => {
-        const entry = snap.objectives[idx];
-        row.active.setVisible(Boolean(entry && snap.trackedObjective?.id === entry.def.id));
-        if (!entry) {
-          row.bullet.clear();
-          row.label.setVisible(false);
-          return;
-        }
-        const ry = 188 + idx * 22;
-        this.drawBulletMarker(row.bullet, 33, ry, entry.completed, entry.def.optional);
-        row.label
-          .setVisible(true)
-          .setText(entry.def.title.replace(' (Optional)', '  ·  Opt'))
-          .setColor(entry.completed ? PALETTE_CSS.MINT :
-            snap.trackedObjective?.id === entry.def.id ? PALETTE_CSS.GOLD :
-              entry.def.optional ? '#b8cde6' : '#f4efe6');
-      });
-    }
-
-    const weightStr = `Wt ${snap.satchelWeight}/${snap.satchelMaxWeight}`;
-    const weightCol =
-      snap.satchelWeight >= snap.satchelMaxWeight ? PALETTE_CSS.AMBER : PALETTE_CSS.CREAM;
-    if (weightStr !== this.lastWeightText) {
-      this.lastWeightText = weightStr;
-      this.weightText.setText(weightStr);
-    }
-    if (weightCol !== this.lastWeightColor) {
-      this.lastWeightColor = weightCol;
-      this.weightText.setColor(weightCol);
-    }
-    for (const item of SUPPLY_LIST) {
-      const cnt = snap.satchel[item.id] ?? 0;
-      if (this.lastSatchelCounts[item.id] !== cnt) {
-        this.lastSatchelCounts[item.id] = cnt;
-        this.satchelCountTexts[item.id].setText(String(cnt));
-      }
-    }
-
-    this.compass.updateBearing(
-      snap.playerX,
-      snap.playerY,
-      snap.targetX,
-      snap.targetY,
-      snap.targetName,
-      snap.routeDistance,
-    );
-    if (this.isAnyModalOpen()) {
-      this.compass.setVisible(false);
-    }
+    this.minimap.render(snap);
+    this.touchHud.render(snap, this.isAnyModalOpen(), this.dialogueBox.primaryLabel);
+    if (!this.touchHud.active) this.desktopHud.renderState(snap);
   }
 }

@@ -8,7 +8,7 @@ export const SUPPLIES: Record<SupplyType, SupplyItem> = {
     weight: 2,
     warmthValue: 120,
     iconFrame: 0,
-    description: 'Heavy woven wool blanket built for freezing riverside nights.',
+    description: 'Woven wool for freezing nights.',
     accentHex: 0xe68a2e,
   },
   khichdi: {
@@ -18,7 +18,7 @@ export const SUPPLIES: Record<SupplyType, SupplyItem> = {
     weight: 1,
     warmthValue: 95,
     iconFrame: 1,
-    description: 'Steaming 3-tier steel tiffin of spiced rice, lentils, and ghee.',
+    description: 'Spiced rice, lentils and ghee.',
     accentHex: 0x8ec4db,
   },
   chai: {
@@ -28,7 +28,7 @@ export const SUPPLIES: Record<SupplyType, SupplyItem> = {
     weight: 1,
     warmthValue: 80,
     iconFrame: 2,
-    description: 'Spiced adrak chai that warms hands and restores brisk-walk energy.',
+    description: 'Sip for a 22-second speed boost.',
     accentHex: 0xffb74d,
   },
   warmer: {
@@ -38,7 +38,7 @@ export const SUPPLIES: Record<SupplyType, SupplyItem> = {
     weight: 1,
     warmthValue: 85,
     iconFrame: 3,
-    description: 'Slow-burning brass pocket brazier & knit wool winter essential.',
+    description: 'A brass pocket stove for cold hands.',
     accentHex: 0xffd166,
   },
   emergency_kit: {
@@ -48,7 +48,7 @@ export const SUPPLIES: Record<SupplyType, SupplyItem> = {
     weight: 1,
     warmthValue: 165,
     iconFrame: 16,
-    description: 'Vacuum-sealed mylar blanket, heat packs & medical frost salve.',
+    description: 'Heat packs, blanket and frost salve.',
     accentHex: 0xff7b6b,
   },
 };

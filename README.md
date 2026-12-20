@@ -68,10 +68,26 @@ The game combines weighted inventory decisions, route planning, handcrafted conv
 | Interact / deliver | `E` or `Space` |
 | Satchel | `I` |
 | Objectives | `O` |
-| Cycle compass target | `Q` or `Tab` |
+| Cycle route target | `Q` or `Tab` |
 | Pause | `Esc` or `P` |
 
-Touch devices use a responsive virtual thumbstick and on-screen action controls.
+Click an unfinished task in the desktop mission checklist to change the highlighted route. Green checks mark finished tasks. When you finish the selected task, the route moves to the next required stop.
+
+### Mobile controls
+
+Enter your name, then hold the phone sideways. The game requests fullscreen landscape where supported and rotates the playfield itself on portrait-only browsers. Drag the left stick to walk, push it to the rim to sprint, or hold Run. The ring shows stamina. Tap the top-left mission card to slide out the objective list. Tap an unfinished task to update the route and close the list, or tap outside to keep your current route. The amber action button changes when you approach someone or something you can interact with.
+
+The full checklist is in Goals. Bag shows your supplies, and Pause has weather, district progress, sound and desktop gamepad settings.
+
+### Reading the minimap
+
+The map stays north-up. It sits at the lower left on desktop and below the right-hand shortcuts on mobile. The white arrow shows your position and facing direction. Follow the amber line through the streets. An amber arrow at the edge points toward a distant goal, a diamond marks a nearby stop, and a diamond around your arrow signals arrival. The current objective shows the remaining route distance. Red bars mark blocked crossings.
+
+### Ember relays and quick packing
+
+Open Goals and track the optional brazier to find the Ember Relay. Lighting it starts a six-second speed boost and points the trail toward a delivery. Deliver to Imran in 20 seconds for 200 extra points, Harish in 24 seconds for 300, or Sister Asha in 15 seconds for 450. Missing the window leaves the regular mission available.
+
+At the depot, use **Pack for** to add any missing supplies for the tracked delivery. If you are tracking a pickup or brazier, the depot suggests the first outstanding delivery. Make room first if the supplies would exceed the weight limit.
 
 ---
 

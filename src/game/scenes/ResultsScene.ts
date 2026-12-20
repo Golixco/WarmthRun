@@ -11,7 +11,7 @@ import { SceneTransitionManager } from '../managers/SceneTransitionManager';
 import { getAppServices } from '../managers/ServiceLocator';
 import { publishTelemetry } from '../../utils/telemetry';
 import { createPixelPanel, PixelButton } from '../ui/PixelPanel';
-import { pixelTextStyle } from '../ui/TextStyles';
+import { fitLabel, pixelTextStyle } from '../ui/TextStyles';
 
 export class ResultsScene extends Phaser.Scene {
   private result: ShiftResult | null = null;
@@ -152,7 +152,7 @@ export class ResultsScene extends Phaser.Scene {
           }),
         )
         .setOrigin(0.5);
-      if (value.width > 170) value.setScale(170 / value.width);
+      fitLabel(value, 170);
     });
 
     // Left Column: Score Factor Breakdown & District Impact
@@ -167,7 +167,7 @@ export class ResultsScene extends Phaser.Scene {
     );
     const breakdownLines = [
       `Core Supplies & Deliveries (${res.deliveriesCompleted}/${res.totalDeliveries}):  +${res.deliveryScore} pts`,
-      `Optional Assistance (${res.optionalCompleted}/${res.totalOptional}):  +${res.optionalBonusScore} pts`,
+      `Optional tasks & relay (${res.optionalCompleted}/${res.totalOptional}):  +${res.optionalBonusScore} pts`,
       `Efficiency Bonus (${res.routeEfficiencyPercent}% par path):  +${res.efficiencyBonusScore} pts`,
       `Time Remaining (${formatClock(res.remainingSec)}):  +${res.timeBonusScore} pts`,
       `Community Warmth (${res.warmthPercent}%):  +${res.warmthBonusScore ?? Math.round(res.warmthPercent * 3)} pts`,
@@ -250,7 +250,7 @@ export class ResultsScene extends Phaser.Scene {
         this.add.sprite(width / 2 + 68, ay, ASSET_KEYS.UI_ICONS, ach.iconFrame).setScale(1);
         this.add.text(
           width / 2 + 94,
-          ay - 20,
+          ay - 24,
           ach.title,
           pixelTextStyle('hudTitle', {
             fontSize: '17px',
@@ -259,7 +259,7 @@ export class ResultsScene extends Phaser.Scene {
         );
         this.add.text(
           width / 2 + 94,
-          ay - 1,
+          ay - 6,
           ach.description,
           pixelTextStyle('hudBody', {
             fontSize: '14px',

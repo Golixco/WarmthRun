@@ -8,7 +8,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: process.env.WARMTH_TEST_URL ?? 'http://127.0.0.1:4173',
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
@@ -32,7 +32,7 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
+  webServer: process.env.WARMTH_TEST_URL ? undefined : {
     command: 'npx vite preview --port 4173 --strictPort --host 127.0.0.1',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: !process.env.CI,

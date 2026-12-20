@@ -30,8 +30,7 @@ export class CompassIndicator extends Phaser.GameObjects.Container {
         pixelTextStyle('hudBody', {
           fontSize: '18px',
           color: PALETTE_CSS.GOLD,
-          stroke: '#060a14',
-          strokeThickness: 3,
+          fontStyle: 'bold',
         }),
       )
       .setOrigin(0, 0.5);

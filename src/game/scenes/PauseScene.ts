@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { HUDScene } from './HUDScene';
 import { getCampaignMissionById } from '../data/missions';
 import { DISTRICTS, DISTRICT_ORDER } from '../data/districts';
 import type { DistrictId } from '../types';
@@ -188,6 +189,19 @@ export class PauseScene extends Phaser.Scene {
 
     this.audioLabels = { master, music, sfx, muteBtn, reducedMotionBtn };
     this.refreshAudioText();
+
+    if (!matchMedia('(pointer: coarse)').matches) {
+      const hud = this.scene.get<HUDScene>(SCENE_KEYS.HUD);
+      const label = () => hud.isPadEnabled() ? 'On-screen pad: On' : 'On-screen pad: Off';
+      const pad = new PixelButton({
+        scene: this, x: width / 2, y: height / 2 + 230, width: 200, height: 28,
+        label: label(), fontSize: '14px', audioManager,
+        onClick: () => {
+          hud.togglePad();
+          pad.setLabel(label());
+        },
+      });
+    }
 
     // Navigation Actions
     new PixelButton({
